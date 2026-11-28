@@ -1,0 +1,23 @@
+{
+  "registered_model": "learner-difficulty",
+  "updated_at_utc": "2026-11-28T19:07:26+00:00",
+  "alias_history": [
+    {
+      "at": "2026-11-28T19:07:26+00:00",
+      "action": "reject",
+      "model_name": "learner-difficulty",
+      "alias": "rejected_candidate",
+      "from_version": null,
+      "to_version": "3",
+      "gate": "promotion_gate_v2",
+      "gate_decision": "REJECT_CHALLENGER_RETAIN_CHAMPION",
+      "failed_criteria": [
+        "improvement_over_champion",
+        "reproducibility",
+        "gate_integrity"
+      ],
+      "approved_by": null,
+      "approval_id": null
+    }
+  ]
+}

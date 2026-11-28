@@ -1,0 +1,149 @@
+{
+  "gate_id": "promotion_gate_v2",
+  "decision": "REJECT_CHALLENGER_RETAIN_CHAMPION",
+  "human_approval_required": true,
+  "champion": {
+    "model_id": "candidate_hgb_shifted_v2",
+    "model_version": "2"
+  },
+  "challenger": {
+    "model_id": "candidate_hgb_shifted_v2",
+    "model_version": "3"
+  },
+  "criteria_results": [
+    {
+      "criterion": "minimum_predictive_quality",
+      "value": 0.6828,
+      "threshold": 0.55,
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "criterion": "improvement_over_champion",
+      "value": 0.0,
+      "threshold": 0.01,
+      "status": "fail",
+      "passed": false
+    },
+    {
+      "criterion": "regression_tolerance_f1",
+      "value": 0.0,
+      "threshold": 0.05,
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "criterion": "regression_tolerance_roc_auc",
+      "value": 0.0,
+      "threshold": 0.03,
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "criterion": "calibration_tolerance_brier",
+      "value": 0.0,
+      "threshold": 0.02,
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "criterion": "live_window_quality",
+      "value": 0.0,
+      "threshold": 0.02,
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "criterion": "operational.latency_p95_ms",
+      "value": 3.004,
+      "threshold": 50.0,
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "criterion": "operational.model_size_mb",
+      "value": 0.2858,
+      "threshold": 25.0,
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "criterion": "data_validity.schema_validation",
+      "value": true,
+      "threshold": "required",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "criterion": "data_validity.leakage_check",
+      "value": true,
+      "threshold": "required",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "criterion": "data_validity.learner_level_split",
+      "value": true,
+      "threshold": "required",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "criterion": "data_validity.identical_evaluation_rows",
+      "value": true,
+      "threshold": "required",
+      "status": "pass",
+      "passed": true
+    },
+    {
+      "criterion": "reproducibility",
+      "value": {
+        "dataset_sha256": true,
+        "config_sha256": true,
+        "git_commit": true,
+        "seed": false
+      },
+      "threshold": [
+        "dataset_sha256",
+        "config_sha256",
+        "git_commit",
+        "seed"
+      ],
+      "status": "fail",
+      "passed": false
+    },
+    {
+      "criterion": "gate_integrity",
+      "value": {
+        "gate_file_unmodified": false,
+        "committed_before_candidate_trained": false
+      },
+      "threshold": "gate committed unmodified before challenger trained",
+      "status": "fail",
+      "passed": false
+    }
+  ],
+  "failed_criteria": [
+    "improvement_over_champion",
+    "reproducibility",
+    "gate_integrity"
+  ],
+  "inconclusive_criteria": [],
+  "gate_integrity": {
+    "gate_commit": null,
+    "error": "[Errno 2] No such file or directory: 'git'",
+    "gate_file_unmodified": false,
+    "committed_before_candidate_trained": false
+  },
+  "versions": {
+    "gate_config_sha256": "5c70583c965508f7c0cf7463ccdccf1cb79175a54f8575a2eb5a3eb242d1ec27",
+    "experiment_config_sha256": "f91de6bc1be85e410605f711fc5b085d2105e6360fc1eac7f2c3723006b8fea2",
+    "baseline_dataset_sha256": "90cc0708ef70bbc4880ac73769615b74d620d1a9dc3db8e77863ef3fef4901fe",
+    "shifted_dataset_sha256": "bae23f2f28751504937c5b969843a759b0085c513dca90bdd001be4cafffdbd9",
+    "challenger_git_commit": "d57cdab188a4fd9662a46014bc381bd4659022e0",
+    "challenger_seed": ""
+  },
+  "decided_at_utc": "2026-11-28T19:06:04+00:00",
+  "label": "Comparison and gate v2 decision on SYNTHETIC data only; not validated for real students.",
+  "mlflow_run_id": "723513f7fa444556b373580564bb4886"
+}

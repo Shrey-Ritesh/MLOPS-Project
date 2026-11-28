@@ -77,3 +77,37 @@ alerted in control windows.
 | `trigger_events.jsonl`, `trigger_state.json` | Trigger event and cooldown state |
 | `challenger_model_card.json`, `challenger_comparison.json` | Challenger card and its offline comparison from training |
 | `detection_report.md`, `detection_report.json` | Detection delay and control/shift summary |
+
+## Gate v2 comparison on the server (28 Nov, 19:06 UTC)
+
+Run in the `monitor` container on the server: `python -m src.track_b.model_comparison
+--champion-alias production --challenger-alias challenger --monitoring-db
+/app/data/state/monitoring.sqlite3 --log-mlflow`. MLflow run `723513f7fa444556b373580564bb4886`.
+Outputs: `reports/track_b/model_comparison_v2.json`, `promotion_decision_v2.json`,
+`registry_alias_history.json`.
+
+Both models were scored on identical rows (fingerprints match):
+
+| Dataset | Rows | Champion v2 F1 / ROC-AUC / Brier | Challenger v3 F1 / ROC-AUC / Brier |
+|---|---|---|---|
+| original_test (fixed) | 8,697 | 0.7073 / 0.9351 / 0.0968 | 0.7073 / 0.9351 / 0.0968 |
+| shifted_test (fixed) | 8,500 | 0.6828 / 0.9269 / 0.1056 | 0.6828 / 0.9269 / 0.1056 |
+| live_window (Day 4 labelled rows) | 2,242 | 0.6649 / 0.9190 / 0.1155 | 0.6649 / 0.9190 / 0.1155 |
+
+**Decision: `REJECT_CHALLENGER_RETAIN_CHAMPION`.** The challenger is identical to the champion: the
+trigger retrains with the same deterministic script, data and seed, so it reproduces the same
+model. `improvement_over_champion` fails (F1 gain 0.0 < 0.01); every quality, regression,
+calibration, live-window, latency, size and data-validity criterion passes.
+
+Two other criteria failed; neither changes the decision:
+- `gate_integrity`: the check shells out to `git`, which is not in the image
+  (`"error": "No such file or directory: 'git'"`). Verified on the host instead: the gate file used
+  (sha256 `5c70583c…ec27`) is the version frozen in commit `acd93c0` (26 Nov 15:34 UTC), unchanged
+  since, and the challenger was trained on 28 Nov 18:51 UTC. The gate was declared in advance.
+- `reproducibility`: the challenger's model card records `seed: 20261015`, but
+  `register_mlflow.py` does not copy the seed into the MLflow run, where the gate reads it.
+  Follow-up: log `seed` as a run parameter at registration.
+
+Then `python -m src.track_b.registry_ops reject` set alias `rejected_candidate` → v3 with tags
+`status=rejected_candidate`, `gate_decision=REJECT_CHALLENGER_RETAIN_CHAMPION`. `production` stays
+v2; no approval was needed because no production alias moved. Registry backed up afterwards.
