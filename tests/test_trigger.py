@@ -97,8 +97,18 @@ def test_cooldown_enforcement(tmp_path, trigger_config, monkeypatch):
         _trigger_mod,
         "execute_retraining_pipeline",
         lambda **kw: {
+            "correlation_id": "run_mock_ci_test",
             "pipeline_run_id": "run_mock_ci_test",
+            "training_status": "completed",
+            "training_runner": "dvc",
+            "training_command": "dvc repro train_challenger",
+            "training_exit_code": 0,
+            "registration_status": "succeeded",
+            "registration_exit_code": 0,
+            "registration_error": None,
             "challenger_model_version": "candidate_mock",
+            "mlflow_model_name": "learner-difficulty",
+            "mlflow_model_version": "4",
         },
     )
 
@@ -108,7 +118,7 @@ def test_cooldown_enforcement(tmp_path, trigger_config, monkeypatch):
         "n_labelled": 40,
         "alerts": [
             {"severity": "critical", "category": "drift", "metric": "hint_count", "value": 0.25, "threshold": 0.20},
-            {"severity": "critical", "category": "drift", "metric": "topic", "value": 0.22, "threshold": 0.20},
+            {"severity": "critical", "category": "drift", "metric": "response_time_seconds", "value": 0.22, "threshold": 0.20},
         ],
     }
 
@@ -186,8 +196,8 @@ def test_trigger_reads_baseline_f1_and_pipeline_command_from_config(tmp_path, tr
     )
     report = {
         "window_id": "win_perf_cfg",
-        "n_predictions": 80,
-        "n_labelled": 40,
+        "n_predictions": 1000,
+        "n_labelled": 1000,
         "alerts": [],
         "performance": {"f1": 0.74, "roc_auc": 0.85},
     }
@@ -241,8 +251,12 @@ def test_simulated_cooldown_window_clock_and_clean_windows(tmp_path, monkeypatch
     e1 = process_window_for_trigger(
         drifted, state_path=state_file, events_path=events_file, simulated_mode=True, execute_pipeline=False
     )
-    assert e1 is not None and e1["status"] == "success"
+    assert e1 is not None and e1["status"] == "dry_run"
     assert e1["pipeline_run_id"] == "dry_run"
+    assert e1["training_status"] == "skipped_dry_run"
+    assert e1["registration_status"] == "skipped_dry_run"
+    assert e1["gate_status"] == "skipped_dry_run"
+    assert e1["production_alias_changed"] is False
     assert e1["cooldown_until"] == "2026-11-26T12:00:00.000Z"  # 5 * 15m = 75m after 10:45Z
 
     # Clean window during cooldown -> None, NOT cooldown_blocked
@@ -269,7 +283,7 @@ def test_simulated_cooldown_window_clock_and_clean_windows(tmp_path, monkeypatch
     e3 = process_window_for_trigger(
         drifted_w3, state_path=state_file, events_path=events_file, simulated_mode=True, execute_pipeline=False
     )
-    assert e3 is not None and e3["status"] == "success"
+    assert e3 is not None and e3["status"] == "dry_run"
     assert len(events_file.read_text(encoding="utf-8").splitlines()) == 2
 
 
@@ -283,19 +297,115 @@ def test_mlflow_not_tagged_when_registration_fails_or_unchanged(tmp_path, monkey
 
     def fail_reg(cmd, **kw):
         if "register_mlflow" in " ".join(cmd):
-            return subprocess.CompletedProcess(cmd, returncode=1, stdout="", stderr="boom")
+            return subprocess.CompletedProcess(cmd, returncode=1, stdout="", stderr="traceback line 1\nboom final")
         return subprocess.CompletedProcess(cmd, returncode=0, stdout="ok", stderr="")
 
     monkeypatch.setattr(subprocess, "run", fail_reg)
     res_fail = execute_retraining_pipeline("t1", ["w1"], "abc", challenger_dir=tmp_path)
     assert res_fail["mlflow_model_version"] is None
+    assert res_fail["registration_status"] == "failed"
+    assert res_fail["registration_exit_code"] == 1
+    assert res_fail["registration_error"] == "boom final"
+    assert res_fail["training_runner"] == "dvc"
     assert tag_calls == []
 
     # Now registration exits 0, but latest version stays "3" (before == after)
     monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "ok", ""))
     res_same = execute_retraining_pipeline("t2", ["w1"], "abc", challenger_dir=tmp_path)
     assert res_same["mlflow_model_version"] is None
+    assert res_same["registration_status"] == "unchanged_version"
     assert tag_calls == []
+
+
+def test_registration_failure_prevents_success_status_and_records_contract(tmp_path, monkeypatch):
+    """Trigger event must never report status='success' when MLflow registration fails."""
+    import src.monitoring.trigger as _trigger_mod
+
+    state_file = tmp_path / "state.json"
+    events_file = tmp_path / "events.jsonl"
+    monkeypatch.setattr(
+        _trigger_mod,
+        "snapshot_data",
+        lambda source_csv, out_dir=None: (tmp_path / "snap.csv", "abcd1234" * 8),
+    )
+    monkeypatch.setattr(
+        _trigger_mod,
+        "execute_retraining_pipeline",
+        lambda **kw: {
+            "correlation_id": "run_reg_fail",
+            "pipeline_run_id": "run_reg_fail",
+            "training_status": "completed",
+            "training_runner": "python_fallback",
+            "training_command": "python -m src.track_b.train_candidate",
+            "training_exit_code": 0,
+            "registration_status": "failed",
+            "registration_exit_code": 1,
+            "registration_error": "mlflow unreachable",
+            "challenger_model_version": "candidate_hgb_shifted_v2",
+            "mlflow_model_name": "learner-difficulty",
+            "mlflow_model_version": None,
+        },
+    )
+
+    drifted = {
+        "window_id": "w_reg_fail",
+        "start": "2026-11-26T10:30:00.000Z",
+        "end": "2026-11-26T10:45:00.000Z",
+        "n_predictions": 100,
+        "alerts": [
+            {"severity": "critical", "category": "drift", "metric": "FEATURE_DRIFT:psi:hint_count", "value": 0.3, "threshold": 0.2},
+            {"severity": "critical", "category": "drift", "metric": "FEATURE_DRIFT:psi:response_time_seconds", "value": 0.3, "threshold": 0.2},
+        ],
+    }
+    ev = process_window_for_trigger(
+        drifted, state_path=state_file, events_path=events_file, simulated_mode=True, execute_pipeline=True
+    )
+    assert ev is not None
+    assert ev["status"] == "partial_failure"
+    assert ev["training_status"] == "completed"
+    assert ev["training_runner"] == "python_fallback"
+    assert ev["registration_status"] == "failed"
+    assert ev["gate_status"] == "blocked_registration_failed"
+    assert ev["promotion_status"] == "not_promoted"
+    assert ev["production_alias_changed"] is False
+    assert ev["training_data_source"] == "predefined_shifted_synthetic"
+
+
+def test_training_failure_records_error_type_without_raw_message(tmp_path, monkeypatch):
+    """Training failure records status='failed' and error_type only (no raw exception text)."""
+    import src.monitoring.trigger as _trigger_mod
+
+    state_file = tmp_path / "state.json"
+    events_file = tmp_path / "events.jsonl"
+    monkeypatch.setattr(
+        _trigger_mod,
+        "snapshot_data",
+        lambda source_csv, out_dir=None: (tmp_path / "snap.csv", "abcd1234" * 8),
+    )
+
+    def boom(**kw):
+        raise subprocess.CalledProcessError(1, ["train"], output="secret_feature_value=99")
+
+    monkeypatch.setattr(_trigger_mod, "execute_retraining_pipeline", boom)
+
+    drifted = {
+        "window_id": "w_train_fail",
+        "start": "2026-11-26T10:30:00.000Z",
+        "end": "2026-11-26T10:45:00.000Z",
+        "n_predictions": 100,
+        "alerts": [
+            {"severity": "critical", "category": "drift", "metric": "FEATURE_DRIFT:psi:hint_count", "value": 0.3, "threshold": 0.2},
+            {"severity": "critical", "category": "drift", "metric": "FEATURE_DRIFT:psi:response_time_seconds", "value": 0.3, "threshold": 0.2},
+        ],
+    }
+    ev = process_window_for_trigger(
+        drifted, state_path=state_file, events_path=events_file, simulated_mode=True, execute_pipeline=True
+    )
+    assert ev is not None
+    assert ev["status"] == "failed"
+    assert ev["error_type"] == "CalledProcessError"
+    assert ev["training_status"] == "failed"
+    assert "secret_feature_value" not in json.dumps(ev)
 
 
 def test_snapshot_from_monitoring_extracts_joined_rows(tmp_path):
@@ -346,3 +456,71 @@ def test_snapshot_from_monitoring_extracts_joined_rows(tmp_path):
     assert len(df) == 1
     assert df["switch_to_lower_difficulty"].iloc[0] == 0
     assert df["hint_count"].iloc[0] == 2
+
+
+def test_excluded_features_do_not_fire_trigger(trigger_config):
+    """topic and prior_interaction_count alerts stay on dashboard but do not fire trigger."""
+    report = {
+        "window_id": "win_excluded_001",
+        "n_predictions": 60,
+        "n_labelled": 40,
+        "alerts": [
+            {"severity": "critical", "category": "drift", "metric": "CATEGORICAL_DRIFT:psi:topic", "value": 4.95, "threshold": 0.20},
+            {"severity": "critical", "category": "drift", "metric": "FEATURE_DRIFT:psi:prior_interaction_count", "value": 0.75, "threshold": 0.20},
+            {"severity": "critical", "category": "drift", "metric": "FEATURE_DRIFT:psi:response_time_seconds", "value": 0.25, "threshold": 0.20},
+        ],
+    }
+    should_fire, cond, _ = evaluate_trigger_conditions(report, trigger_config)
+    assert not should_fire
+    assert cond is None
+
+
+def test_baseline_fixture_does_not_fire_trigger(trigger_config):
+    """Unshifted 60-row baseline fixture must not satisfy trigger conditions."""
+    import joblib
+    import pandas as pd
+    from src.monitoring.drift_window import evaluate_window_drift
+    from src.monitoring.drift_windows import load_reference_profile, load_thresholds
+    from src.track_b.schema import FEATURE_COLUMNS
+
+    df = pd.read_csv("tests/fixtures/monitoring/sample_window_baseline.csv")
+    ref = load_reference_profile()
+    thr = load_thresholds()
+    scores = joblib.load("models/track_b/candidate/model.joblib").predict_proba(df[FEATURE_COLUMNS])[:, 1]
+    res = evaluate_window_drift(df, ref, thr, prediction_scores=scores, window_id="win_fixture_base")
+    normalized_alerts = [
+        {
+            "severity": "critical" if a["severity"] == "ALERT" else "warning",
+            "category": "performance" if "PERFORMANCE" in a["type"] else "drift",
+            "metric": f"{a['type']}:{a['metric']}:{a['feature']}" if "feature" in a else f"{a['type']}:{a['metric']}",
+            "value": a["value"],
+            "threshold": a["threshold"],
+        }
+        for a in res["alerts"]
+    ]
+    report = {
+        "window_id": "win_fixture_base",
+        "status": "alert" if normalized_alerts else "ok",
+        "n_predictions": len(df),
+        "n_labelled": 0,
+        "prediction_psi": res["prediction_psi"],
+        "alerts": normalized_alerts,
+    }
+    should_fire, cond, _ = evaluate_trigger_conditions(report, trigger_config)
+    assert not should_fire
+    assert cond is None
+
+
+def test_small_window_f1_drop_does_not_fire_trigger(trigger_config):
+    """300-row control windows have noisy F1 (sd ~0.07) and must not fire below min_labeled_for_perf."""
+    noisy_small_window = {
+        "window_id": "win_small_f1_noise",
+        "n_predictions": 300,
+        "n_labelled": 300,
+        "alerts": [],
+        "prediction_psi": 0.05,
+        "performance": {"f1": 0.58, "roc_auc": 0.85},
+    }
+    should_fire, cond, _ = evaluate_trigger_conditions(noisy_small_window, trigger_config)
+    assert not should_fire
+    assert cond is None

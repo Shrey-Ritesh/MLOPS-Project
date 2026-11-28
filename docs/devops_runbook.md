@@ -34,6 +34,9 @@ Copy `.env.example` to `.env`. `.env` is git-ignored and excluded from the image
 | `LOG_PSEUDONYM_KEY` | yes for prediction logging | - | Secret (at least 16 characters) used to pseudonymise learner IDs in the prediction log. If it is missing, the app starts with a warning and prediction logging is off. **Never change it once set** (§11.6). |
 | `MONITORING_DB_PATH` | no | `data/state/monitoring.sqlite3`; compose sets `/app/data/state/monitoring.sqlite3` | prediction log, window reports and alerts, on the `app_state` volume |
 | `MONITORING_WINDOW_MINUTES` | no | `15` | monitoring window length; set to `2` during the drift experiment (§11.4) |
+| `MONITORING_TRIGGER_ENABLED` | no | `0` | `1` makes the monitor pass each window to the retraining trigger (drift experiment, §11.4) |
+| `MONITORING_TRIGGER_SIMULATED` | no | `0` | `1` uses the experiment cooldown (5 windows) instead of 6 hours |
+| `MONITORING_TRIGGER_EXECUTE` | no | `1` | `0` = dry run: record the trigger event and snapshot, skip retraining |
 | `MONITORING_TICK_SECONDS` | no | `60` | how often the monitor wakes up |
 | `MONITORING_CONTRACT` | no | `configs/monitoring/contracts/track_b_difficulty_v1.yaml` | Model contract (features and label rule). Must be the same for `app` and `monitor`; switching models is described in the schema doc, §7. |
 
@@ -61,6 +64,7 @@ Dependency note: `requirements.txt` is the full development freeze. `requirement
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
+| Practice questions show "Figure N is unavailable right now." | `data/assets` (question figures, DVC-tracked, ~39 MB) was never pulled on the host; `app` logs `question_asset_missing` | on the host: `dvc pull data/assets.dvc`, check `ls data/assets/crops`, then `docker compose up -d app` |
 | `api` unhealthy, `/health` returns 503 | no questions loaded | `dvc pull data/processed.dvc`, or set `JEE_QUESTIONS_PATH` to a valid JSONL |
 | Every API request returns 500 | FastAPI/Starlette version mismatch | install the pinned versions; `tests/test_api_startup.py` guards this |
 | `app` container restarts in a loop | missing/placeholder `GROQ_API_KEY` | check `docker compose logs app`; set the key in `.env` |
@@ -198,7 +202,7 @@ DVC on EC2 reads its credentials from the instance role. Without `AWS_METADATA_S
 
 ## 11. Monitoring and prediction logging (Phase 3, owner: Person 1)
 
-**Status: draft.** Code and tests are on `dev` (PR #25, merged 27 Nov 2026). Every command below works locally. On the server, only the pseudonym key has been set so far. When a step is first done on the server, record it in §11.9.
+**Status: running on the server since 28 Nov 2026** (release #30, with the fixes released in #32 and #34). The live check on 28 Nov is recorded in §11.9: predictions, labels, a window, a backup and a restore. Steps still open (the window-length change and alerts from real traffic) happen in the Day 4 experiment.
 
 Background docs: `docs/monitoring/prediction_log_schema.md` (what is logged), `docs/monitoring/monitoring_job.md` (window report format), `configs/monitoring/health.yaml` (thresholds and the reason for each).
 
@@ -222,8 +226,8 @@ dashboard (Person 4), retraining trigger (Person 2): read only ─────�
 
 1. **Done 2026-11-27.** Generate the pseudonym key **once** on the server (`openssl rand -hex 32`).
 2. **Done 2026-11-27.** Add it to `~/MLOPS-Project/.env` as `LOG_PSEUDONYM_KEY=<value>`. Never commit it, paste it into chat, or rotate it. If the instance is ever rebuilt, copy the old `.env` across instead of generating a new key, or old and new rows stop linking up.
-3. Merge the release into `main`. `deploy.sh` pulls and starts `monitor` together with the other services.
-4. Check (§11.3) that `monitor` is healthy and that the app log contains **no** `LOG_PSEUDONYM_KEY is not set` warning:
+3. **Done 2026-11-28 (#30).** Merge the release into `main`. `deploy.sh` pulls and starts `monitor` together with the other services.
+4. **Done 2026-11-28: 0 warnings.** Check (§11.3) that `monitor` is healthy and that the app log contains **no** `LOG_PSEUDONYM_KEY is not set` warning:
    `docker compose logs app | grep -c LOG_PSEUDONYM_KEY` should print `0`.
 
 ### 11.3 Daily checks
@@ -252,15 +256,43 @@ How to read the result:
 - `last_window_end` should be within about 20 minutes of now (window length plus a 5-minute label lag).
 - `last_backup_date` should be today, or yesterday if it is before 02:00 UTC.
 
-### 11.4 Changing the window length (drift experiment)
+### 11.4 Drift experiment setup (Day 4): window length and the retraining trigger
+
+The `monitor` passes every evaluated window to Person 2's retraining trigger (`src/monitoring/trigger.py`) when `MONITORING_TRIGGER_ENABLED=1`. The trigger decides on its own: conditions, cooldown, daily cap and minimum records all live in `configs/monitoring/retrain_trigger.yaml`. Nobody runs it by hand. It is **off by default**, so normal days never retrain.
+
+**Before the experiment**, on the server:
 
 ```bash
-echo "MONITORING_WINDOW_MINUTES=2" >> .env        # remove the line again after the experiment
-docker compose up -d monitor                       # recreates only the monitor container
-docker compose logs monitor | grep monitor_started # expect "window=2m"
+cd ~/MLOPS-Project
+cp .env .env.bak-$(date +%Y%m%d)
+cat >> .env <<'ENV'
+MONITORING_WINDOW_MINUTES=2
+MONITORING_TRIGGER_ENABLED=1
+MONITORING_TRIGGER_SIMULATED=1
+ENV
+docker compose up -d monitor                          # recreates only the monitor container
+docker compose logs monitor | grep monitor_started    # expect "window=2m"
 ```
 
-Changing the length is safe. Already-evaluated windows are kept, and a short "bridge" window covers the time up to the first boundary of the new length, so there is no gap and no overlap. Put the line back to 15 minutes, or delete it, after the experiment.
+`MONITORING_TRIGGER_SIMULATED=1` uses the experiment cooldown: `simulated_cooldown_windows` × window length, i.e. 5 × 2 min. Add `MONITORING_TRIGGER_EXECUTE=0` for a dry run that records the trigger event and snapshot without training.
+
+**During the experiment:**
+
+```bash
+docker compose logs -f monitor | grep -E 'window_evaluated|alert_raised|trigger_(fired|blocked|failed)'
+docker compose exec monitor cat /app/data/state/retraining/trigger_events.jsonl   # one line per firing
+```
+
+When the trigger fires, it:
+1. snapshots the window's labelled rows to `/app/data/state/retraining/snapshots/` and records the SHA-256;
+2. tries `dvc repro train_challenger`. `dvc` is not in the image, so it falls back to `python -m src.track_b.train_candidate`, which writes to `/app/data/state/retraining/challenger/`;
+3. registers the challenger in MLflow with alias `challenger` and tags `trigger_id`, `snapshot_sha256` and `evidence_window_ids`. `production` is not touched. The model card records `git_commit` (baked into the image at build time), `config_sha256` and `dataset_sha256`.
+
+**Resources:** `monitor` is capped at 1 CPU and 1 GB. A retrain measured locally takes ~3 s of training (~9 s including registration) and ~300 MB peak, inside one monitor tick, well within the 5-minute heartbeat. The training data and baseline are mounted read-only from the checkout (`./data/synthetic`, `./models/track_b/baseline`). Outputs live on the `app_state` volume, never over the committed champion in `models/track_b/candidate/`.
+
+**For Person 3's comparison**, the challenger is at `/app/data/state/retraining/challenger` in the `monitor` container, and in MLflow as `learner-difficulty@challenger`.
+
+**After the experiment:** remove the three lines from `.env` (or restore the backup), then run `docker compose up -d monitor`. Windows go back to 15 minutes with a short bridge window, with no gap and no overlap, and the trigger is off again.
 
 ### 11.5 Alerts: what they mean and what to do
 
@@ -312,6 +344,9 @@ Changing the length is safe. Already-evaluated windows are kept, and a short "br
 | `prediction_log_write_failed` with `PredictionRecordError` | The hook sends a record that breaks the contract (wrong features, request ID containing the learner ID, and so on) | Fix the hook. The log's rules are in the schema doc, §5 |
 | Many `pending` labels never join | Learners stop after one answer, or `learner_seq` has gaps | Expected for the last answer of a session; they expire after 72 h. Gaps mean a prediction was not logged, so check the write failures. |
 | `drift` shows `"error"` in reports | Person 2's evaluator raised an exception | The report has `drift_error_type`. Monitoring keeps running; tell Person 2. |
+| `drift` and `performance` stay `"not_configured"` with ≥ 10 predictions | The evaluator cannot load `reports/monitoring/reference_profile.json` or `configs/monitoring/thresholds.yaml` (happened on 28 Nov: the profile was not in the image, fixed in #33) | `docker compose logs monitor \| grep drift_evaluator_unavailable` shows the `error_type`. Check that the image contains the file. CI's "Monitor image can evaluate drift" step guards this. |
+| A one-off `docker compose run … monitor` (or `app`) behaves like old code | In an SSH shell `APP_IMAGE` is not set, so Compose falls back to `jee-tutor:local`, an older image, not the one `deploy.sh` started | Use `docker compose exec` on the running container, or set the tag first: `export APP_IMAGE=$(docker inspect -f '{{.Config.Image}}' $(docker compose ps -q app))` |
+| `mlflow` keeps restarting | OOM kill inside its 768 MB limit (`sudo dmesg -T \| grep -i oom`) | Make sure `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false` is set on the service (§12) |
 
 ### 11.9 Verification record
 
@@ -320,13 +355,19 @@ Changing the length is safe. Already-evaluated windows are kept, and a short "br
 | `LOG_PSEUDONYM_KEY` added to `~/MLOPS-Project/.env` (64 hex chars, generated on the server, `.env` mode 600, old file kept as `.env.bak-20261127`) | — | yes, 2026-11-27 |
 | Logger, label joiner, backups, window evaluation, scheduler (unit tests) | yes (`tests/test_monitoring_*.py`) | — |
 | App inference path (Person 3's `InferenceService`, PR #26) → log → labels → window (`tests/test_monitoring_integration.py`) | yes, 2026-11-27, against PR #26 head `c2e6191` | — |
-| Scheduler end-to-end as a process (labels joined, window evaluated, backup, heartbeat) | yes, 2026-11-25 | not yet |
-| `monitor` container built and healthy | no (no Docker on the dev machine) | not yet |
-| Backup restored into a working database | yes (test) | not yet (Day 5) |
+| App inference path on the server: 3 live answers (Hard → Medium → Easy, one test account) → 3 predictions (`learner_seq` 0, 1, 2; latency 9–15 ms; no fallback) → 3 outcomes linked by `request_id` → labels 1, 1, pending | — | yes, 2026-11-28 |
+| Privacy: the test account's username in the monitoring DB, its WAL files, window snapshots and the `app`/`monitor` logs | yes (integration test) | yes, 2026-11-28: 0 occurrences |
+| Scheduler end-to-end as a process (labels joined, window evaluated, backup, heartbeat) | yes, 2026-11-25 | yes, 2026-11-28 |
+| Window evaluated from live traffic (`w-20261128T0600Z-15m`: 3 predictions, 2 labelled, `insufficient_data`, no alerts, snapshot files written) | — | yes, 2026-11-28 |
+| `monitor` container built and healthy | no (no Docker on the dev machine) | yes, 2026-11-28 |
+| Backup restored into a working database (`backup` → `--restore` into a scratch file: integrity ok, 3 predictions, 2 labels, 3 outcomes) | yes (test) | yes, 2026-11-28 |
+| Backups land on the `monitoring_backups` volume | — | yes, 2026-11-28 |
+| Drift evaluator runs in the deployed image (Person 2's sample windows, 60 rows each, scored by `production` v2 from MLflow, run inside the live `monitor` container) | yes (tests) | yes, 2026-11-28, after #33/#34. Baseline window: 3 features flagged, prediction PSI 0.04, F1 0.75. Shifted window: 5 features flagged, prediction PSI 0.055, F1 0.92. **Caution for Day 4:** the unshifted baseline already flags 3 features (≥ 2 fires the trigger), because PSI is noisy on 60 rows and `topic` has 40 categories. Expect control-window false alarms unless windows are larger or `topic` is excluded from the trigger count. |
 | Window length change during the experiment | yes (test) | not yet (Day 4) |
+| Retraining trigger called by the monitor (fires on a shifted window, cooldown holds the next one, a crash never stops monitoring) | yes, 2026-11-28 (`tests/test_monitoring_trigger_hook.py`); full retrain path (fallback training → MLflow `challenger` alias with lineage tags, `production` untouched) run against a local MLflow, ~9 s | not yet (Day 4) |
 | Alert recorded from real traffic | — | not yet (Day 4) |
 
-## 12. MLflow registry on the server (Phase 3, draft)
+## 12. MLflow registry on the server (Phase 3)
 
 **Decision (27 Nov 2026): yes.** Person 3's app loads the champion by alias (`learner-difficulty@production`), the retraining trigger registers challengers, and the gate and rollback commands move aliases. All of that needs a registry the server can reach. Until the registry is seeded, the app falls back to the committed local model, so nothing breaks in the meantime.
 
@@ -343,11 +384,14 @@ Changing the length is safe. Already-evaluated windows are kept, and a short "br
 | Resources | 1 worker (SQLite needs a single writer), 0.5 CPU, 768 MB. `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false` is required: by default MLflow 3.x also starts a job runner with 7 worker processes (~1.5 GB), which was OOM-killed in a restart loop on the first server deploy (2026-11-28). With it off, the server uses ~360 MB. |
 | Host check | `--allowed-hosts` includes `mlflow:5000`. Without it, MLflow 3.x answers **403** to the other containers. This was verified locally on 2026-11-26: refused by default, accepted with the flag, and `evil.com` still refused. |
 
-**Seed the registry once** (Person 3, after the first deploy): with the tunnel open, run the registration script against the server. Use an environment with `scikit-learn==1.7.2` (`requirements.txt`). The champion does not load under 1.9.1.
+**Seed the registry once** (done 2026-11-28). The simplest way runs the script in a one-off container from the app image, which already has `scikit-learn==1.7.2` and reaches `http://mlflow:5000`. The image does not contain `reports/`, so mount the checkout's reports read-only (the script only reads them):
 
 ```bash
-MLFLOW_TRACKING_URI=http://localhost:5001 python -m src.track_b.register_mlflow
+export APP_IMAGE=$(docker inspect -f '{{.Config.Image}}' $(docker compose ps -q app))   # the deployed image, not jee-tutor:local
+docker compose run --rm --no-deps -T -v "$PWD/reports:/app/reports:ro" app python -m src.track_b.register_mlflow
 ```
+
+From a laptop instead: open the tunnel and run `MLFLOW_TRACKING_URI=http://localhost:5001 python -m src.track_b.register_mlflow` in an environment with `scikit-learn==1.7.2`. The champion does not load under 1.9.1.
 
 **Backups:** the registry is not covered by the nightly monitoring backup yet. Until it is, copy it by hand after any registry change:
 
@@ -355,7 +399,10 @@ MLFLOW_TRACKING_URI=http://localhost:5001 python -m src.track_b.register_mlflow
 docker compose exec mlflow python -c "import sqlite3; s=sqlite3.connect('/mlflow/mlflow.db'); d=sqlite3.connect('/mlflow/mlflow-backup.db'); s.backup(d)"
 ```
 
-**Verification record:** verified locally (2026-11-26) with the real `mlflow server` 3.17.1 process: a model was logged, registered, given an alias and loaded back by alias over HTTP. **Not yet run as a container or on the server.**
+**Verification record:**
+
+- Locally (2026-11-26): the real `mlflow server` 3.17.1 process; a model was logged, registered, given an alias and loaded back by alias over HTTP.
+- On the server (2026-11-28): the first deploy (#30) showed an OOM restart loop, fixed in #31/#32. Since then `mlflow` is healthy, ~350 MB, 0 restarts. The registry is seeded: `learner-difficulty` v1 (baseline) and v2 (`candidate_hgb_shifted_v2`, gate `PROMOTE_CANDIDATE`), with alias `production` → v2. The app loads it by alias (`source_backend: mlflow`, threshold 0.7, boundary guard on). A hand backup was taken right after seeding (`/mlflow/mlflow-backup.db`, integrity ok, alias present).
 
 ## 13. Automated retraining trigger and drift experiment (Person 2)
 
@@ -364,10 +411,22 @@ docker compose exec mlflow python -c "import sqlite3; s=sqlite3.connect('/mlflow
 
 ### 13.1 Configuration and policies
 
-- **Drift Thresholds:** `configs/monitoring/thresholds.yaml` defines PSI warning (0.10), PSI alert (0.20), KS-test $\alpha$ (0.01), prediction PSI alert (0.15), and min sample sizes (50).
+- **Drift Thresholds:** `configs/monitoring/thresholds.yaml` defines PSI warning (0.10), PSI alert (0.20), KS-test $\alpha$ (0.01), prediction PSI alert (0.15), `min_rows_per_category: 5` (suppresses 40-topic false alerts on < 200-row windows), and min sample sizes (50).
 - **Trigger Policy:** `configs/monitoring/retrain_trigger.yaml` defines trigger conditions:
-  - $\ge 2$ features in alert status (PSI $\ge 0.20$) OR prediction PSI $\ge 0.20$ OR F1 drop $\ge 0.05$ (with $\ge 30$ labels).
-  - **Guardrails:** Cooldown period (6 hours / 5 simulated windows), max 3 runs per day ceiling, `min_window_records: 50` (for 2-minute live windows during the Day 4 experiment, send $\ge 50$ predictions per window, e.g. `python scripts/simulate_traffic.py --limit 120 --rate 1.0`).
+  - $\ge 2$ features in alert status (PSI $\ge 0.20$, excluding `PREDICTION_DRIFT` and `exclude_features_from_trigger`: `topic`, `prior_interaction_count`) OR prediction PSI $\ge 0.20$ OR F1 drop $\ge 0.05$ (with `min_labeled_for_perf: 1000`, since 300-row windows have F1 sd $\approx 0.07$; performance still renders on the dashboard at `min_labeled: 20`).
+  - **Guardrails:** Cooldown period (6 hours / 5 simulated windows), max 3 runs per day ceiling, `min_window_records: 50`.
+  - **Live Day 4 traffic replay (on the server):** Run inside the **`app`** container (only `app` has `LOG_PSEUDONYM_KEY`; `monitor` does not, and the image excludes `scripts/` and `data/synthetic/` so both must be mounted read-only):
+    ```bash
+    export APP_IMAGE=$(docker inspect -f '{{.Config.Image}}' $(docker compose ps -q app))
+    # 5 control windows (300 rows per 2-minute window = 1500 rows)
+    docker compose run --rm --no-deps -T \
+      -v "$PWD/scripts:/app/scripts:ro" -v "$PWD/data/synthetic:/app/data/synthetic:ro" \
+      app python scripts/simulate_traffic.py --mode baseline --limit 1500 --rate 2.5
+    # 3 shifted windows (900 rows at 2.5 req/s)
+    docker compose run --rm --no-deps -T \
+      -v "$PWD/scripts:/app/scripts:ro" -v "$PWD/data/synthetic:/app/data/synthetic:ro" \
+      app python scripts/simulate_traffic.py --mode shifted --limit 900 --rate 2.5
+    ```
   - **Target Stage:** `dvc repro train_challenger` (outputs only to `models/track_b/challenger/`, never overwriting the `models/track_b/candidate/` champion fallback).
 
 ### 13.2 Operating the Retraining Trigger
@@ -379,13 +438,16 @@ The trigger engine (`src/monitoring/trigger.py`) evaluates window reports genera
 python -m src.monitoring.trigger --window-report reports/monitoring/windows/<window_id>/report.json --db data/state/monitoring.sqlite3
 ```
 
-**Trigger event lifecycle:**
-1. Evaluates alerts and metrics against declared policy (excluding `PREDICTION_DRIFT` from feature drift counts; using `baseline_f1` from `thresholds.yaml`).
-2. Only if conditions hold, checks cooldown in `reports/monitoring/trigger_state.json` using window end time (`report["end"]`).
-3. Creates immutable snapshot of joined monitoring rows (`data/snapshots/snapshot_<timestamp>.csv`) and computes its SHA256 for lineage (note: candidate training still uses `learner_interactions_shifted_v1.csv` to preserve `learner_key` privacy and `.meta.json` learner splits).
-4. Executes `dvc repro train_challenger` (writing to `models/track_b/challenger/`).
-5. Registers the new challenger model version in MLflow Model Registry under alias `challenger` (only if registration created a new version).
-6. Appends audit event to `reports/monitoring/trigger_events.jsonl` with lineage (`trigger_id`, `data_snapshot_sha256`, `cooldown_until`).
+**Trigger event lifecycle & Person 4 dashboard contract (`trigger_events.jsonl`):**
+1. Evaluates alerts and metrics against declared policy (excluding `PREDICTION_DRIFT` and `exclude_features_from_trigger` from feature drift counts; using `baseline_f1` from `thresholds.yaml` and `min_labeled_for_perf: 1000`).
+2. Only if conditions hold, checks cooldown in `reports/monitoring/trigger_state.json` using window end time (`report["end"]`). Failed runs also start the cooldown window to prevent retry storms when MLflow or training is temporarily unavailable.
+3. Creates immutable snapshot of joined monitoring rows (`data/snapshots/snapshot_<timestamp>.csv`) and computes its SHA256 (`data_snapshot_sha256`) for lineage/audit.
+   - **Confirmed training-data contract:** `training_data_source` is `"predefined_shifted_synthetic"` (`data/synthetic/learner_interactions_shifted_v1.csv`) to preserve `learner_key` privacy and `.meta.json` learner splits; the monitoring snapshot is for drift/lineage auditing only.
+4. Executes `dvc repro train_challenger` (on EC2, the `monitor` image has no `dvc`/`.git`, so it runs `python_fallback`: `python -m src.track_b.train_candidate`), recording `correlation_id`, `training_status` (`completed` | `failed` | `skipped_dry_run`), `training_runner` (`dvc` | `python_fallback`), `training_command`, and `training_exit_code`.
+5. Registers the new challenger model version in MLflow Model Registry under alias `challenger` (only if registration created a new version), recording `registration_status` (`succeeded` | `failed` | `unchanged_version` | `skipped_dry_run`), `registration_exit_code`, `registration_error` (last line of stderr, truncated to 200 chars), `mlflow_model_name`, and `mlflow_model_version`.
+   - Top-level `status` is `"dry_run"` when `execute_pipeline=False`, `"success"` only when both training and registration succeed, `"partial_failure"` if training completes but MLflow registration fails/unchanged, `"cooldown_blocked"` when blocked by cooldown, or `"failed"` (with `error_type`, no raw exception message) if training fails.
+6. **Evaluation & promotion boundary:** `trigger.py` stops at `@challenger` registration and always emits `gate_status` (`pending_evaluation` | `skipped_dry_run` | `blocked_registration_failed` | `not_run`), `promotion_status: "not_promoted"`, and `production_alias_changed: false`. Gate v2 (`src/track_b/model_comparison.py`) and human-approved promotion (`src/track_b/registry_ops.py`) are separate downstream steps.
+7. Appends the audit event to `reports/monitoring/trigger_events.jsonl` with full lineage (`trigger_id`, `data_snapshot_sha256`, `cooldown_until`).
 
 ### 13.3 Reproducing the Live Drift Experiment
 
