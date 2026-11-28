@@ -225,9 +225,12 @@ services:
       # MONITORING_DB_PATH: /app/data/dashboard-experiment/drift_experiment.sqlite3    
       MONITORING_DB_PATH: /app/data/state/monitoring.sqlite3
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      # Where the monitor's retraining trigger writes its events and state (TRIGGER_STATE_DIR).
+      DASHBOARD_TRIGGER_EVENTS_PATH: /app/data/state/retraining/trigger_events.jsonl
+      DASHBOARD_TRIGGER_STATE_PATH: /app/data/state/retraining/trigger_state.json
     volumes:
-      - ./data/state:/app/data/state:ro
-      - ./data/state:/app/data/state:ro
+      # The monitoring DB lives in the app_state named volume (written by app and monitor), not in ./data/state.
+      - app_state:/app/data/state:ro
       - ./reports/monitoring:/app/reports/monitoring:ro
     #volumes:
     #  - ./data/dashboard-experiment:/app/data/dashboard-experiment:ro

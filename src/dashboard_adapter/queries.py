@@ -313,9 +313,10 @@ def get_dashboard_snapshot(
         "cooldown": _cooldown_snapshot(None),
     }
 
-    # Read the monitoring database without creating or modifying it.
+    # Read the monitoring database without creating or modifying it. Plain mode=ro, not immutable=1:
+    # the DB is live in WAL mode, and immutable readers skip rows not yet checkpointed from the WAL.
     if path.is_file():
-        db_uri = f"file:{quote(path.as_posix(), safe='/')}?mode=ro&immutable=1"
+        db_uri = f"file:{quote(path.as_posix(), safe='/')}?mode=ro"
         
         try:
             with sqlite3.connect(db_uri, uri=True, timeout=5) as conn:
