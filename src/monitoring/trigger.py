@@ -265,25 +265,32 @@ def execute_retraining_pipeline(
     comparison_out = Path(comparison_out) if comparison_out is not None else DEFAULT_CHALLENGER_COMPARISON
     logger.info("Executing retraining pipeline for trigger %s...", trigger_id)
 
+    correlation_id = f"run_{uuid.uuid4().hex[:12]}"
     pipeline_cmd = (cfg or {}).get("trigger_policy", {}).get("pipeline_command", "dvc repro train_challenger")
     cmd = shlex.split(pipeline_cmd)
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, check=True)
         logger.info("Pipeline command completed:\n%s", proc.stdout)
+        training_runner = "dvc"
+        training_command = pipeline_cmd
+        training_exit_code = proc.returncode
+        training_status = "completed"
     except Exception as e:
         logger.warning("Pipeline command %r failed (%s). Running fallback challenger training...", cmd, e)
-        subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "src.track_b.train_candidate",
-                "--output-dir",
-                str(challenger_dir),
-                "--comparison-out",
-                str(comparison_out),
-            ],
-            check=True,
-        )
+        fallback_cmd = [
+            sys.executable,
+            "-m",
+            "src.track_b.train_candidate",
+            "--output-dir",
+            str(challenger_dir),
+            "--comparison-out",
+            str(comparison_out),
+        ]
+        fallback_proc = subprocess.run(fallback_cmd, check=True)
+        training_runner = "python_fallback"
+        training_command = " ".join(fallback_cmd)
+        training_exit_code = fallback_proc.returncode
+        training_status = "completed"
 
     before = _latest_version_number()
     reg_cmd = [
@@ -302,6 +309,7 @@ def execute_retraining_pipeline(
     ]
     reg_proc = subprocess.run(reg_cmd, capture_output=True, text=True)
     registered_version: str | None = None
+    registration_error: str | None = None
     if reg_proc.returncode == 0:
         logger.info("MLflow registration result:\n%s", reg_proc.stdout.strip())
         after = _latest_version_number()
@@ -312,7 +320,17 @@ def execute_retraining_pipeline(
                 evidence_windows=evidence_windows,
                 snapshot_sha=snapshot_sha,
             )
+            registration_status = "succeeded" if registered_version is not None else "failed"
+            if registration_status == "failed":
+                registration_error = f"Failed to tag MLflow version {after} with challenger alias"[:200]
+        else:
+            registration_status = "unchanged_version"
+            registration_error = "register_mlflow exited 0 but did not create a new MLflow model version"
     else:
+        registration_status = "failed"
+        raw_err = (reg_proc.stderr or reg_proc.stdout or f"exit code {reg_proc.returncode}").strip()
+        last_line = next((line.strip() for line in reversed(raw_err.splitlines()) if line.strip()), raw_err)
+        registration_error = last_line[:200]
         logger.warning(
             "MLflow registration exited with %s (stderr: %s)",
             reg_proc.returncode,
@@ -327,8 +345,17 @@ def execute_retraining_pipeline(
         model_version = "challenger_v2"
 
     return {
-        "pipeline_run_id": f"run_{uuid.uuid4().hex[:12]}",
+        "correlation_id": correlation_id,
+        "pipeline_run_id": correlation_id,
+        "training_status": training_status,
+        "training_runner": training_runner,
+        "training_command": training_command,
+        "training_exit_code": training_exit_code,
+        "registration_status": registration_status,
+        "registration_exit_code": reg_proc.returncode,
+        "registration_error": registration_error,
         "challenger_model_version": model_version,
+        "mlflow_model_name": "learner-difficulty",
         "mlflow_model_version": registered_version,
     }
 
@@ -413,12 +440,26 @@ def process_window_for_trigger(
                 snapshot_sha=snap_sha,
                 cfg=cfg,
             )
+            reg_status = pipeline_res.get("registration_status", "succeeded")
+            overall_status = "success" if reg_status == "succeeded" else "partial_failure"
+            gate_status = "pending_evaluation" if reg_status == "succeeded" else "blocked_registration_failed"
         else:
             pipeline_res = {
+                "correlation_id": "dry_run",
                 "pipeline_run_id": "dry_run",
+                "training_status": "skipped_dry_run",
+                "training_runner": None,
+                "training_command": None,
+                "training_exit_code": None,
+                "registration_status": "skipped_dry_run",
+                "registration_exit_code": None,
+                "registration_error": None,
                 "challenger_model_version": None,
+                "mlflow_model_name": "learner-difficulty",
                 "mlflow_model_version": None,
             }
+            overall_status = "dry_run"
+            gate_status = "skipped_dry_run"
 
         note = (
             "Snapshot recorded for lineage; candidate retrained on the documented shifted dataset"
@@ -432,15 +473,29 @@ def process_window_for_trigger(
             "evidence_window_ids": evidence_windows,
             "data_snapshot_sha256": snap_sha,
             "snapshot_source": snapshot_source,
+            "training_data_source": "predefined_shifted_synthetic",
+            "training_dataset_path": "data/synthetic/learner_interactions_shifted_v1.csv",
             "retraining_dataset_note": note,
             "cooldown_until": iso(cooldown_until),
+            "correlation_id": pipeline_res.get("correlation_id", pipeline_res["pipeline_run_id"]),
             "pipeline_run_id": pipeline_res["pipeline_run_id"],
+            "training_status": pipeline_res.get("training_status"),
+            "training_runner": pipeline_res.get("training_runner"),
+            "training_command": pipeline_res.get("training_command"),
+            "training_exit_code": pipeline_res.get("training_exit_code"),
+            "registration_status": pipeline_res.get("registration_status"),
+            "registration_exit_code": pipeline_res.get("registration_exit_code"),
+            "registration_error": pipeline_res.get("registration_error"),
             "challenger_model_version": pipeline_res["challenger_model_version"],
+            "mlflow_model_name": pipeline_res.get("mlflow_model_name", "learner-difficulty"),
             "mlflow_model_version": pipeline_res.get("mlflow_model_version"),
-            "status": "success",
+            "gate_status": gate_status,
+            "promotion_status": "not_promoted",
+            "production_alias_changed": False,
+            "status": overall_status,
         }
     except Exception as e:
-        logger.error("Retraining execution failed: %s", e)
+        logger.error("Retraining execution failed: %s", type(e).__name__)
         event = {
             "trigger_id": trigger_id,
             "fired_at": iso(now),
@@ -448,8 +503,16 @@ def process_window_for_trigger(
             "evidence_window_ids": evidence_windows,
             "data_snapshot_sha256": snap_sha,
             "snapshot_source": snapshot_source,
+            "training_data_source": "predefined_shifted_synthetic",
+            "training_dataset_path": "data/synthetic/learner_interactions_shifted_v1.csv",
             "cooldown_until": iso(cooldown_until),
-            "status": f"failed: {e}",
+            "training_status": "failed",
+            "registration_status": "skipped_on_training_failure",
+            "gate_status": "not_run",
+            "promotion_status": "not_promoted",
+            "production_alias_changed": False,
+            "error_type": type(e).__name__,
+            "status": "failed",
         }
 
     # Record state and event

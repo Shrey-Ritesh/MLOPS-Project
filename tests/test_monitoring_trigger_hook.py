@@ -167,7 +167,7 @@ def test_real_trigger_fires_on_a_shifted_window_then_cooldown_holds(settings, tm
     second = scheduler.tick(settings, now=W0 + timedelta(minutes=35))
 
     fired = first["trigger_events"][0]
-    assert fired["status"] == "success" and fired["condition_met"].startswith("feature_drift_exceeded_threshold")
+    assert fired["status"] == "dry_run" and fired["condition_met"].startswith("feature_drift_exceeded_threshold")
     assert fired["evidence_window_ids"] == ["w-20261128T1000Z-15m"]
     assert fired["snapshot_source"] == "monitoring_db" and len(fired["data_snapshot_sha256"]) == 64
     assert fired["pipeline_run_id"] == "dry_run"
@@ -276,7 +276,7 @@ def test_day4_five_baseline_then_shifted_300_row_windows(tmp_path, monkeypatch):
     s1 = scheduler.tick(win_settings, now=W0 + timedelta(minutes=12 + 5))
     assert len(s1.get("trigger_events", [])) == 1
     fired = s1["trigger_events"][0]
-    assert fired["status"] == "success"
+    assert fired["status"] == "dry_run"
     assert "hint_count" in fired["condition_met"]
     assert "response_time_seconds" in fired["condition_met"]
 
