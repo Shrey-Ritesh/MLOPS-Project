@@ -111,3 +111,18 @@ Two other criteria failed; neither changes the decision:
 Then `python -m src.track_b.registry_ops reject` set alias `rejected_candidate` → v3 with tags
 `status=rejected_candidate`, `gate_decision=REJECT_CHALLENGER_RETAIN_CHAMPION`. `production` stays
 v2; no approval was needed because no production alias moved. Registry backed up afterwards.
+
+## Rollback drill on the server (28 Nov, 19:10–19:18 UTC)
+
+Goal: show that the running app follows the `production` alias without a rebuild or restart.
+The `app` container stayed up throughout (48 minutes, never restarted). Each step is in
+`reports/track_b/registry_alias_history.json` with time, operator and reason.
+
+| Time (UTC) | Step | Live predictions (practice answers from a test account) |
+|---|---|---|
+| 19:10:34 | `registry_ops rollback --to-version 1` (production 2 → 1) | 19:12:43, 19:15:15, 19:15:28: all served by **v1**, no fallback |
+| 19:16:01 | `registry_ops rollback --to-version 2` (production 1 → 2) | 19:17:30, 19:17:44: both served by **v2**, no fallback |
+
+The app re-checks the alias at most once a minute on the prediction path and reloads in the
+background, so the switch took effect within about a minute, with no rebuild or redeploy.
+`production` is back on v2 and the registry was backed up afterwards.
