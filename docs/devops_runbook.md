@@ -202,7 +202,7 @@ DVC on EC2 reads its credentials from the instance role. Without `AWS_METADATA_S
 
 ## 11. Monitoring and prediction logging (Phase 3, owner: Person 1)
 
-**Status: running on the server since 28 Nov 2026** (release #30, with the fixes released in #32 and #34). The live check on 28 Nov is recorded in §11.9: predictions, labels, a window, a backup and a restore. Steps still open (the window-length change and alerts from real traffic) happen in the Day 4 experiment.
+**Status: running on the server since 28 Nov 2026** (release #30, with the fixes released in #32 and #34). The live check on 28 Nov is recorded in §11.9: predictions, labels, a window, a backup and a restore. The Day 4 drift experiment ran on 28 Nov (release #45); its evidence is in `reports/monitoring/day4_live/`.
 
 Background docs: `docs/monitoring/prediction_log_schema.md` (what is logged), `docs/monitoring/monitoring_job.md` (window report format), `configs/monitoring/health.yaml` (thresholds and the reason for each).
 
@@ -363,9 +363,9 @@ When the trigger fires, it:
 | Backup restored into a working database (`backup` → `--restore` into a scratch file: integrity ok, 3 predictions, 2 labels, 3 outcomes) | yes (test) | yes, 2026-11-28 |
 | Backups land on the `monitoring_backups` volume | — | yes, 2026-11-28 |
 | Drift evaluator runs in the deployed image (Person 2's sample windows, 60 rows each, scored by `production` v2 from MLflow, run inside the live `monitor` container) | yes (tests) | yes, 2026-11-28, after #33/#34. Baseline window: 3 features flagged, prediction PSI 0.04, F1 0.75. Shifted window: 5 features flagged, prediction PSI 0.055, F1 0.92. **Caution for Day 4:** the unshifted baseline already flags 3 features (≥ 2 fires the trigger), because PSI is noisy on 60 rows and `topic` has 40 categories. Expect control-window false alarms unless windows are larger or `topic` is excluded from the trigger count. |
-| Window length change during the experiment | yes (test) | not yet (Day 4) |
-| Retraining trigger called by the monitor (fires on a shifted window, cooldown holds the next one, a crash never stops monitoring) | yes, 2026-11-28 (`tests/test_monitoring_trigger_hook.py`); full retrain path (fallback training → MLflow `challenger` alias with lineage tags, `production` untouched) run against a local MLflow, ~9 s | not yet (Day 4) |
-| Alert recorded from real traffic | — | not yet (Day 4) |
+| Window length change during the experiment | yes (test) | yes, 2026-11-28: 2-minute windows for the Day 4 run, then back to 15 minutes (`reports/monitoring/day4_live/`) |
+| Retraining trigger called by the monitor (fires on a shifted window, cooldown holds the next one, a crash never stops monitoring) | yes, 2026-11-28 (`tests/test_monitoring_trigger_hook.py`); full retrain path (fallback training → MLflow `challenger` alias with lineage tags, `production` untouched) run against a local MLflow, ~9 s | yes, 2026-11-28 (Day 4 run): 0 triggers in 5 control windows; fired on the first shifted window, retrained (`python_fallback`), registered MLflow v3 as `challenger` with lineage tags, `production` still v2; next 3 windows `cooldown_blocked` (`reports/monitoring/day4_live/README.md`) |
+| Alerts recorded during the drift experiment | — | yes, 2026-11-28: 36 alert rows (32 critical, 4 warning) with timestamp, window id, metric, value and threshold (`reports/monitoring/day4_live/alerts.csv`) |
 
 ## 12. MLflow registry on the server (Phase 3)
 
