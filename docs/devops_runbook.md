@@ -438,13 +438,16 @@ The trigger engine (`src/monitoring/trigger.py`) evaluates window reports genera
 python -m src.monitoring.trigger --window-report reports/monitoring/windows/<window_id>/report.json --db data/state/monitoring.sqlite3
 ```
 
-**Trigger event lifecycle:**
-1. Evaluates alerts and metrics against declared policy (excluding `PREDICTION_DRIFT` and `exclude_features_from_trigger` from feature drift counts; using `baseline_f1` from `thresholds.yaml`).
-2. Only if conditions hold, checks cooldown in `reports/monitoring/trigger_state.json` using window end time (`report["end"]`).
-3. Creates immutable snapshot of joined monitoring rows (`data/snapshots/snapshot_<timestamp>.csv`) and computes its SHA256 for lineage (note: candidate training still uses `learner_interactions_shifted_v1.csv` to preserve `learner_key` privacy and `.meta.json` learner splits).
-4. Executes `dvc repro train_challenger` (writing to `models/track_b/challenger/`).
-5. Registers the new challenger model version in MLflow Model Registry under alias `challenger` (only if registration created a new version).
-6. Appends audit event to `reports/monitoring/trigger_events.jsonl` with lineage (`trigger_id`, `data_snapshot_sha256`, `cooldown_until`).
+**Trigger event lifecycle & Person 4 dashboard contract (`trigger_events.jsonl`):**
+1. Evaluates alerts and metrics against declared policy (excluding `PREDICTION_DRIFT` and `exclude_features_from_trigger` from feature drift counts; using `baseline_f1` from `thresholds.yaml` and `min_labeled_for_perf: 1000`).
+2. Only if conditions hold, checks cooldown in `reports/monitoring/trigger_state.json` using window end time (`report["end"]`). Failed runs also start the cooldown window to prevent retry storms when MLflow or training is temporarily unavailable.
+3. Creates immutable snapshot of joined monitoring rows (`data/snapshots/snapshot_<timestamp>.csv`) and computes its SHA256 (`data_snapshot_sha256`) for lineage/audit.
+   - **Confirmed training-data contract:** `training_data_source` is `"predefined_shifted_synthetic"` (`data/synthetic/learner_interactions_shifted_v1.csv`) to preserve `learner_key` privacy and `.meta.json` learner splits; the monitoring snapshot is for drift/lineage auditing only.
+4. Executes `dvc repro train_challenger` (on EC2, the `monitor` image has no `dvc`/`.git`, so it runs `python_fallback`: `python -m src.track_b.train_candidate`), recording `correlation_id`, `training_status` (`completed` | `failed` | `skipped_dry_run`), `training_runner` (`dvc` | `python_fallback`), `training_command`, and `training_exit_code`.
+5. Registers the new challenger model version in MLflow Model Registry under alias `challenger` (only if registration created a new version), recording `registration_status` (`succeeded` | `failed` | `unchanged_version` | `skipped_dry_run`), `registration_exit_code`, `registration_error` (last line of stderr, truncated to 200 chars), `mlflow_model_name`, and `mlflow_model_version`.
+   - Top-level `status` is `"dry_run"` when `execute_pipeline=False`, `"success"` only when both training and registration succeed, `"partial_failure"` if training completes but MLflow registration fails/unchanged, `"cooldown_blocked"` when blocked by cooldown, or `"failed"` (with `error_type`, no raw exception message) if training fails.
+6. **Evaluation & promotion boundary:** `trigger.py` stops at `@challenger` registration and always emits `gate_status` (`pending_evaluation` | `skipped_dry_run` | `blocked_registration_failed` | `not_run`), `promotion_status: "not_promoted"`, and `production_alias_changed: false`. Gate v2 (`src/track_b/model_comparison.py`) and human-approved promotion (`src/track_b/registry_ops.py`) are separate downstream steps.
+7. Appends the audit event to `reports/monitoring/trigger_events.jsonl` with full lineage (`trigger_id`, `data_snapshot_sha256`, `cooldown_until`).
 
 ### 13.3 Reproducing the Live Drift Experiment
 

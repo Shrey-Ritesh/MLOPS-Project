@@ -348,6 +348,7 @@ def run_experiment(
 
 - **Cooldown Verification:** Window 4 (`10:45Z - 11:00Z`) returned `{cooldown_blocked[0].get('status') if cooldown_blocked else 'N/A'}` (`{cooldown_blocked[0].get('reason') if cooldown_blocked else 'N/A'}`).
 - **Snapshot & Retraining Lineage:** Snapshot recorded for lineage from joined monitoring rows (`snapshot_source={primary_trigger.get('snapshot_source', 'N/A')}`, `data_snapshot_sha256={primary_trigger.get('data_snapshot_sha256', 'N/A')}`); candidate retrained on the documented shifted dataset (`learner_interactions_shifted_v1.csv`) in real trigger runs (`execute_pipeline=False` dry-run in this experiment to preserve the committed champion). Direct training on DB snapshots is deferred as future work.
+- **EC2 Runner Deviation:** Locally and in CI, the trigger attempts `dvc repro train_challenger` (`training_runner: "dvc"`). Because the EC2 `monitor` container image excludes `dvc` and `.git`, live server runs execute the fallback `python -m src.track_b.train_candidate` (`training_runner: "python_fallback"`).
 
 ---
 
@@ -361,7 +362,66 @@ def run_experiment(
     md_path.write_text(md_content, encoding="utf-8")
     logger.info("Saved Markdown report to %s", md_path)
 
+    mlflow_run_id = _log_experiment_to_mlflow(experiment_summary, json_path, md_path)
+    if mlflow_run_id:
+        experiment_summary["mlflow_run_id"] = mlflow_run_id
+        json_path.write_text(json.dumps(experiment_summary, indent=2), encoding="utf-8")
+
     return experiment_summary
+
+
+def _log_experiment_to_mlflow(summary: dict, json_path: Path, md_path: Path) -> str | None:
+    """Log the drift/degradation experiment metrics and report artifacts to MLflow."""
+    try:
+        import mlflow
+        from src.track_b import tracking
+
+        uri = tracking.configure()
+        ctrl = summary["phases"]["control"]
+        shifted = summary["phases"]["shifted"]
+        before_perf = summary["detection_report_raw"]["performance_trend"]["before_shift"]
+        after_perf = summary["detection_report_raw"]["performance_trend"]["after_shift"]
+
+        with mlflow.start_run(run_name=summary["experiment_id"]) as run:
+            mlflow.set_tags(
+                {
+                    "owner": "person2",
+                    "experiment_type": "live_drift_degradation",
+                    "synthetic_data": "true",
+                    "training_data_source": "predefined_shifted_synthetic",
+                    "ec2_runner_note": "monitor image uses python_fallback (no dvc/.git in container)",
+                }
+            )
+            mlflow.log_params(
+                {
+                    "window_sample_size": summary["window_sample_size"],
+                    "shift_injected_at": summary["shift_injected_at"],
+                    "control_windows": ctrl["windows_evaluated"],
+                    "shifted_windows": shifted["windows_evaluated"],
+                }
+            )
+            metrics: dict[str, float] = {
+                "control_false_alarm_triggers": float(1 if ctrl["trigger_fired"] else 0),
+                "control_false_alarm_windows": float(ctrl["false_alarm_drift_windows"]),
+                "shifted_trigger_fired": float(1 if shifted["trigger_fired"] else 0),
+                "cooldown_blocked_count": float(shifted["cooldown_blocked_count"]),
+            }
+            if shifted.get("data_drift_delay_minutes") is not None:
+                metrics["data_drift_delay_minutes"] = float(shifted["data_drift_delay_minutes"])
+            if shifted.get("performance_delay_minutes") is not None:
+                metrics["performance_delay_minutes"] = float(shifted["performance_delay_minutes"])
+            for prefix, perf in (("before_shift", before_perf), ("after_shift", after_perf)):
+                for key, metric_name in (("mean_f1", "f1"), ("mean_roc_auc", "roc_auc"), ("mean_brier", "brier")):
+                    if perf.get(key) is not None:
+                        metrics[f"{prefix}_{metric_name}"] = float(perf[key])
+            mlflow.log_metrics(metrics)
+            mlflow.log_artifact(str(json_path))
+            mlflow.log_artifact(str(md_path))
+            logger.info("Logged drift experiment to MLflow (%s) run_id=%s", uri, run.info.run_id)
+            return run.info.run_id
+    except Exception as exc:
+        logger.warning("Could not log drift experiment to MLflow (%s)", exc)
+        return None
 
 
 if __name__ == "__main__":

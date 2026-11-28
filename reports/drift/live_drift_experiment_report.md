@@ -1,8 +1,8 @@
 # Drift and Performance Degradation Live Experiment Report
 
-**Experiment ID:** `exp_live_drift_20261127_161910`  
+**Experiment ID:** `exp_live_drift_20261128_173647`  
 **Shift Injected At:** `2026-11-26T10:30:00+00:00`  
-**Conducted At:** `2026-11-27T16:19:10.388677+00:00`  
+**Conducted At:** `2026-11-28T17:36:47.787443+00:00`  
 **Owner:** Person 2 (ML: Drift & Retraining)  
 
 ---
@@ -10,7 +10,7 @@
 ## 1. Executive Summary & Hypothesis
 
 - **Hypothesis:** When synthetic traffic transitions from champion-baseline patterns to an injected input shift + concept degradation, sliding-window monitoring will distinguish control vs. shifted regimes with 0 false-alarm triggers during control, detect data drift and performance degradation separately within $\le 1$ window of shift onset, and trigger automated retraining with cooldown enforcement.
-- **Control Phase:** 2 windows evaluated, no drift that would trigger a retrain in the control phase (**0** false-alarm retraining triggers; dashboard `status: alert` on `topic` and `prior_interaction_count` remains visible when `N >= 200` but is excluded from trigger firing).
+- **Control Phase:** 2 windows evaluated, no drift that would trigger a retrain in the control phase (**0** false-alarm retraining triggers; 0 non-trigger dashboard drift/performance alert windows).
 - **Shifted Phase:**
   - **Data Drift:** `FEATURE_DRIFT:psi:hint_count` detected in `w-20261126T1030Z-15m` (delay: **16.0 min**).
   - **Performance Degradation:** `PERFORMANCE_DEGRADATION:f1_drop` detected in `w-20261126T1030Z-15m` (delay: **16.0 min**).
@@ -42,7 +42,7 @@
 
 ```json
 {
-  "trigger_id": "trig_20261126_104500_536c35",
+  "trigger_id": "trig_20261126_104500_33d261",
   "fired_at": "2026-11-26T10:45:00.000Z",
   "condition_met": "feature_drift_exceeded_threshold (FEATURE_DRIFT:psi:hint_count, FEATURE_DRIFT:psi:response_time_seconds)",
   "evidence_window_ids": [
@@ -50,17 +50,32 @@
   ],
   "data_snapshot_sha256": "2ef6dee147ea9f5bd9211f3e0d8b4bc6e17c3cdc18fd1c5ab37265597fdcfc67",
   "snapshot_source": "monitoring_db",
+  "training_data_source": "predefined_shifted_synthetic",
+  "training_dataset_path": "data/synthetic/learner_interactions_shifted_v1.csv",
   "retraining_dataset_note": "Snapshot recorded for lineage; pipeline execution skipped (dry_run)",
   "cooldown_until": "2026-11-26T12:00:00.000Z",
+  "correlation_id": "dry_run",
   "pipeline_run_id": "dry_run",
+  "training_status": "skipped_dry_run",
+  "training_runner": null,
+  "training_command": null,
+  "training_exit_code": null,
+  "registration_status": "skipped_dry_run",
+  "registration_exit_code": null,
+  "registration_error": null,
   "challenger_model_version": null,
+  "mlflow_model_name": "learner-difficulty",
   "mlflow_model_version": null,
-  "status": "success"
+  "gate_status": "skipped_dry_run",
+  "promotion_status": "not_promoted",
+  "production_alias_changed": false,
+  "status": "dry_run"
 }
 ```
 
 - **Cooldown Verification:** Window 4 (`10:45Z - 11:00Z`) returned `cooldown_blocked` (`Cooldown active until 2026-11-26T12:00:00.000Z (3600s remaining)`).
 - **Snapshot & Retraining Lineage:** Snapshot recorded for lineage from joined monitoring rows (`snapshot_source=monitoring_db`, `data_snapshot_sha256=2ef6dee147ea9f5bd9211f3e0d8b4bc6e17c3cdc18fd1c5ab37265597fdcfc67`); candidate retrained on the documented shifted dataset (`learner_interactions_shifted_v1.csv`) in real trigger runs (`execute_pipeline=False` dry-run in this experiment to preserve the committed champion). Direct training on DB snapshots is deferred as future work.
+- **EC2 Runner Deviation:** Locally and in CI, the trigger attempts `dvc repro train_challenger` (`training_runner: "dvc"`). Because the EC2 `monitor` container image excludes `dvc` and `.git`, live server runs execute the fallback `python -m src.track_b.train_candidate` (`training_runner: "python_fallback"`).
 
 ---
 

@@ -17,6 +17,7 @@ trigger_conditions:
     prior_interaction_count: "Reflects session replay length/start offset rather than population drift"
 
 guardrails:
+  # Failed runs also start the cooldown window to prevent retry storms if MLflow or training is temporarily unavailable.
   cooldown_seconds: 21600                 # 6 hours cooldown to prevent thrashing and redundant retrains
   simulated_cooldown_windows: 5           # In simulated mode, wait at least 5 windows before re-triggering
   max_runs_per_day: 3                     # Safety ceiling to avoid AWS EC2 compute exhaustion and API rate limits
