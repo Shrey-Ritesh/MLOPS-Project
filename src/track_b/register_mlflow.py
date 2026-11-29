@@ -64,6 +64,8 @@ def log_model_run(client, experiment_id, model_dir: Path, run_name: str, params:
             "dataset_sha256": card["dataset_sha256"],
             "config_sha256": card["config_sha256"],
             "git_commit": card.get("git_commit", ""),
+            # Gate v2's reproducibility check reads the seed from MLflow (model_comparison.load_model_from_mlflow).
+            "seed": str(card.get("seed", "")),
             "data_kind": "SYNTHETIC - not validated for real students",
             "loading_note": "pickled sklearn pipeline; load with the repo on PYTHONPATH (src.track_b.modeling)",
             **tags,
