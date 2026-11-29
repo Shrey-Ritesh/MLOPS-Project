@@ -30,7 +30,30 @@
 
 ---
 
-## 2. Operating Commands
+## 2. Live Server Comparison & Rollback Evidence (28 Nov 2026)
+
+Evaluated on the EC2 server against the automatically triggered challenger (`learner-difficulty` v3,
+trigger `trig_20261128_184600_8d3892`) and current champion (`learner-difficulty` v2,
+`candidate_hgb_shifted_v2`), logged to MLflow run **`723513f7fa444556b373580564bb4886`**:
+
+| Dataset | Identical Rows | Champion v2 (F1 / ROC-AUC / Brier) | Challenger v3 (F1 / ROC-AUC / Brier) | Delta F1 |
+|---|---:|---:|---:|---:|
+| `original_test` (fixed) | 8,697 | 0.7073 / 0.9351 / 0.0968 | 0.7073 / 0.9351 / 0.0968 | 0.0000 |
+| `shifted_test` (fixed) | 8,500 | 0.6828 / 0.9269 / 0.1056 | 0.6828 / 0.9269 / 0.1056 | 0.0000 |
+| `live_window` (Day 4 labelled) | 2,242 | 0.6649 / 0.9190 / 0.1155 | 0.6649 / 0.9190 / 0.1155 | 0.0000 |
+
+- **Operational metrics:** Champion v2 p95 = `3.211 ms` (`0.2858 MB`); Challenger v3 p95 = `3.004 ms` (`0.2858 MB`).
+- **Gate v2 decision (`reports/track_b/promotion_decision_v2.json`):** **`REJECT_CHALLENGER_RETAIN_CHAMPION`**
+  - Failed criteria: `improvement_over_champion` (`0.0 < 0.01`), `reproducibility` (`seed` not logged to MLflow tags), `gate_integrity` (`git` binary absent inside slim Docker image; verified unmodified on host since commit `acd93c0`, 26 Nov 2026).
+  - Challenger v3 was tagged `rejected_candidate`; `production` remained on v2.
+- **Zero-rebuild rollback drill (`reports/track_b/registry_alias_history.json`):**
+  - `19:10:34 UTC`: `production` rolled back `v2 → v1`; live app served `model_version = 1` at `19:12–19:15 UTC` without container rebuild or restart.
+  - `19:16:01 UTC`: `production` restored `v1 → v2`; live app served `model_version = 2` at `19:17 UTC`.
+- **Governance draft:** `docs/governance/decision_record_challenger_v3.md` & `.json` (awaiting Person 4 sign-off) and `docs/governance/live_inference_and_model_comparison.md`.
+
+---
+
+## 3. Operating Commands
 
 ```bash
 # 1. Regenerate Chemistry topic tags and coverage report
