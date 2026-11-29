@@ -97,7 +97,31 @@ EOF
 
 Point out: `schema_version`, `learner_key` (a pseudonym, not the username), all 8 `features` with a `feature_hash`, `model_version`, `registry_alias`, `latency_ms`, and the label fields filled in later.
 
-**1.4 Label joining.** Answer **one more** question in the app, wait about 1 minute, then re-run **1.2**. The previous row's label changes from `pending` to **`joined`**: the next interaction is the ground truth.
+**1.4 Label joining: was the model right?** In the app, answer one question at **Medium**, then a second one at **Easy**. Wait about 1 minute (the label joiner runs every minute), then run:
+
+```bash
+docker compose exec -T monitor python - <<'EOF'
+import sqlite3, json
+db = sqlite3.connect("file:/app/data/state/monitoring.sqlite3?mode=ro", uri=True)
+rows = db.execute("""SELECT occurred_at, features, score, label, label_observed, label_status
+                     FROM predictions WHERE source='live' ORDER BY occurred_at DESC LIMIT 6""").fetchall()
+print(f"{'answered at':20} {'difficulty picked':18} {'model guessed':24} {'what really happened':32} {'status':8}")
+for t, f, score, label, obs, st in rows:
+    d = json.loads(f)["selected_difficulty"]
+    guess = f"{'easier next' if label else 'not easier'} ({score:.2f})"
+    truth = "-" if obs is None else ("next WAS easier" if obs else "next was NOT easier")
+    if obs is not None:
+        truth += "  (correct)" if obs == label else "  (wrong)"
+    print(f"{t[:19]:20} {d:18} {guess:24} {truth:32} {st:8}")
+EOF
+```
+
+What to point out:
+- The newest row is `pending`: the model has guessed, but the truth only exists once the student answers again.
+- The Medium row is now **`joined`**: the student's next question was Easy, so the system recorded *"next WAS easier"* (`label_observed = 1`) and compares it with the model's guess (**correct** or **wrong**).
+- Easy rows always show a score of 0.00: a student can't step below Easy, and the model's boundary guard enforces that.
+
+> *"The ground truth is simply the student's next choice, so labels arrive on their own. Every joined row tells us whether the model was right, and the monitor turns those into live F1 and ROC-AUC per window, with no manual labelling."*
 
 **1.5 Structured app log** (one JSON line per event, no personal data):
 
@@ -187,26 +211,30 @@ docker compose ps monitor --format "{{.Service}}: {{.Status}}"
 ## 3. Performance dashboard (Person 4, ~4 min)
 
 Grafana tab (`http://localhost:3000`) → **JEE Tutor - Model Monitoring**.
-Set the time range (top right) to **2026-11-28 18:30:00 → 2026-11-28 19:20:00** (UTC) for the experiment.
+
+**Set the time range to the experiment.** The dashboard uses the browser's time zone (IST); the experiment ran 18:34–18:57 UTC = 00:04–00:27 IST on 29 Nov.
+Time picker (top right) → **Absolute time range** → From `2026-11-29 00:00:00` → To `2026-11-29 00:28:00` → **Apply time range**.
+(Ending at 00:28 keeps every stat panel on the last shifted window; after that the windows have no traffic.)
 
 > *"An admin-only dashboard: Grafana reads from Prometheus, which scrapes an adapter over the monitoring database, the trigger log and MLflow. It is reachable only through an authenticated tunnel, with sign-up and anonymous access disabled."*
 
-Walk through in this order:
+Scroll top to bottom. The graphs show the experiment over time, and the shift is injected at **00:14:56 IST**:
 
-| Show | Say |
-|---|---|
-| Total Predictions · P95 Inference Latency · Fallback Rate | "Every prediction counted; latency in milliseconds; fallback zero, so the real model served every request." |
-| Prediction Score Distribution · Prediction Drift (PSI) | "Model outputs stayed stable: prediction PSI under its alert level." |
-| Feature-level Drift (PSI) | Point at **18:44**: "the injected features jump far above 0.2 exactly at the shift point." |
-| Model Performance · Performance Evaluation Status | "F1 and ROC-AUC per window from joined labels." |
-| Unacknowledged Alerts + historical totals | "36 alerts during the experiment: 32 critical, 4 warning." (Unacknowledged is 0 today because nothing is breaching now.) |
-| Total Retraining Triggers · Latest Trigger Outcome · Training Status · Training Runner · Exit Code · Cooldown | "One trigger, automatic; training completed, exit 0; the cooldown prevented repeat runs." |
-| Challenger Registration · Gate Evaluation · MLflow Model Version | "The challenger was registered as version 3 and sent to the gate." |
-| Production Promotion · Production Alias Changed | "Automation never changed production; promotion only goes through the gate and an approval." |
+| Panel(s) | What you see | Say |
+|---|---|---|
+| Total Predictions · Latest Monitoring Window Status | ~2,400 · alert | "Every experiment prediction counted, logged through the live path; the monitor raised an alert on the shifted traffic." |
+| Unacknowledged Alerts (graph) | climbs from 0 to 32 critical, 4 warning | "Alerts recorded window by window: 36 in total." |
+| P95 Inference Latency · Fallback Rate | ~7 ms · 0 | "Milliseconds per prediction, against a 250 ms warning level; the real model served every request." |
+| Prediction Score Distribution (graph) · Prediction Drift (PSI) | ~0.02 | "The model's outputs stayed stable…" |
+| Feature-level Drift (PSI) (graph) | `hint_count` and `response_time_seconds` near 0, then a **jump at about 00:21 IST** to 8.25 and ~1.4 | "…while its inputs drifted. The jump comes right after the shift: the first window containing shifted traffic, evaluated once its labels arrived." |
+| Model Performance (graph) · Performance Evaluation Status | F1 per window between ~0.57 and ~0.80, ROC-AUC ~0.9 | "Live accuracy from joined labels stayed in its normal range: data drift and performance are reported separately." |
+| Total Retraining Triggers · Latest Trigger Outcome · Training Status · Training Runner · Training Exit Code | 0 → **1 at about 00:21 IST** · success · completed · python_fallback · 0 | "The trigger fired on its own as soon as the drift was confirmed, and every stage reports its status." |
+| Challenger Registration · Gate Evaluation · Production Promotion · Production Alias Changed · MLflow Model Version | succeeded · pending_evaluation · not_promoted · 0 · **3** | "The challenger became MLflow version 3 and was handed to the gate; automation never touches production." |
+| Retraining Cooldown Active · Cooldown Remaining · Retraining Runs Today | active for ~5 min after the fire · 1 run | "The cooldown blocked any repeat run." |
 
-**Optional live touch:** after the Logging demo's practice answer, set the range to "Last 15 minutes": **Total Predictions** has gone up, so the dashboard shows live data.
+"Gate Evaluation: pending_evaluation" is the trigger's hand-off; the gate's decision is shown in section 5.
 
-**Hand over:** *"Person 2 explains the experiment behind that shift."*
+**Hand over:** *"Person 2 explains the experiment behind that jump."*
 
 ---
 
@@ -375,6 +403,6 @@ sed -n '1,4p' docs/monitoring/model_gate_decision.md
 | SSH or the app times out | Security group → set SSH (22) and HTTP (80) to **My IP** again |
 | A service isn't `(healthy)` | `docker compose ps`, wait 1–2 minutes after start; then `docker compose logs --tail 30 <service>` |
 | Label still `pending` in 1.4 | The joiner runs every minute; wait another minute and re-run 1.2 |
-| Grafana panels empty | Check the time range is 28 Nov 18:30–19:20 for the experiment, or "Last 15 minutes" for live data |
+| Grafana panels empty | Set the time range to **29 Nov 00:00 → 00:28 IST** (the experiment), then refresh (↻ next to the time picker) |
 | `localhost:3000` doesn't load | Terminal 2's tunnel isn't running; start it again (step 0.3) |
 | Command shows `jee-tutor:local` or pull errors | Only for `docker compose up/run`, which the demo doesn't use. If needed, first run `export APP_IMAGE=$(docker inspect -f '{{.Config.Image}}' $(docker compose ps -q app))` |

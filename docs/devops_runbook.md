@@ -367,6 +367,27 @@ When the trigger fires, it:
 | Retraining trigger called by the monitor (fires on a shifted window, cooldown holds the next one, a crash never stops monitoring) | yes, 2026-11-28 (`tests/test_monitoring_trigger_hook.py`); full retrain path (fallback training → MLflow `challenger` alias with lineage tags, `production` untouched) run against a local MLflow, ~9 s | yes, 2026-11-28 (Day 4 run): 0 triggers in 5 control windows; fired on the first shifted window, retrained (`python_fallback`), registered MLflow v3 as `challenger` with lineage tags, `production` still v2; next 3 windows `cooldown_blocked` (`reports/monitoring/day4_live/README.md`) |
 | Alerts recorded during the drift experiment | — | yes, 2026-11-28: 36 alert rows (32 critical, 4 warning) with timestamp, window id, metric, value and threshold (`reports/monitoring/day4_live/alerts.csv`) |
 
+### 11.10 Day 4 dashboard history (Prometheus backfill, 29 Nov 2026)
+
+During the Day 4 experiment (28 Nov, 18:34–18:57 UTC) the dashboard adapter deployed at the time could
+not read the monitoring database, so Prometheus stored placeholder values (0, -1, NaN) for the
+database-backed panels; the trigger panels were recorded correctly. The monitoring database itself
+recorded every window and alert. On 29 Nov the experiment period was rebuilt from that database so
+Grafana shows it at its real time:
+
+1. `scripts/backfill_day4_dashboard_metrics.py` (run in the `monitor` container) replays the database
+   in 15-second steps (latest evaluated window, alerts raised so far, predictions logged so far, trigger
+   lifecycle so far) with the adapter's own helper functions and value mappings, and writes OpenMetrics.
+2. Prometheus data was backed up (`/home/ubuntu/prometheus-backup-20261129-0916.tgz`).
+3. A temporary Prometheus with `--web.enable-admin-api` on the same volume deleted only the placeholder
+   samples of those metrics for 18:25–19:05 UTC (`/api/v1/admin/tsdb/delete_series`, then
+   `clean_tombstones`).
+4. `promtool tsdb create-blocks-from openmetrics` imported the replay (one block, 9,487 samples), and
+   the normal `prometheus` service was restarted.
+
+To view it: Grafana time range **29 Nov 2026, 00:00 → 00:28 IST** (18:30–18:58 UTC). To undo: stop
+`prometheus`, restore the backup into the `prometheus_data` volume, start it again.
+
 ## 12. MLflow registry on the server (Phase 3)
 
 **Decision (27 Nov 2026): yes.** Person 3's app loads the champion by alias (`learner-difficulty@production`), the retraining trigger registers challengers, and the gate and rollback commands move aliases. All of that needs a registry the server can reach. Until the registry is seeded, the app falls back to the committed local model, so nothing breaks in the meantime.
