@@ -57,7 +57,7 @@ Expect 8 services, all `(healthy)`: api, app, chroma, dashboard-adapter, grafana
 **0.6 Browser tabs to open:**
 - App: `http://<IP>` (port 80), signed in with your test account
 - Grafana: sign in at `http://localhost:3000` with the Grafana admin login, then open the experiment link from section 3
-- MLflow: `http://localhost:5001` → Models → `learner-difficulty`
+- MLflow: `http://localhost:5001/#/models/learner-difficulty/versions/3` (challenger v3; or click **Models** → `learner-difficulty` → **Version 3**)
 
 ---
 
@@ -286,7 +286,13 @@ EOF
 sed -n '/trigger_conditions:/,/guardrails:/p' configs/monitoring/retrain_trigger.yaml
 ```
 
-**4.4 Lineage on the challenger** (also visible in the MLflow tab → `learner-difficulty` → Version 3 → Tags):
+**4.4 Lineage on the challenger.** Show it in the MLflow tab first (tunnel must be running):
+
+```
+http://localhost:5001/#/models/learner-difficulty/versions/3
+```
+
+(Or open `http://localhost:5001` → **Models** in the top bar → `learner-difficulty` → **Version 3**.) Point out the aliases `challenger` and `rejected_candidate`, and the **Tags**: `trigger_id`, `snapshot_sha256`, `evidence_window_ids`, `gate_decision`. The same from the terminal:
 
 ```bash
 docker compose exec -T monitor python - <<'EOF' 2>/dev/null
