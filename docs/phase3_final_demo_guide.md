@@ -56,7 +56,7 @@ Expect 8 services, all `(healthy)`: api, app, chroma, dashboard-adapter, grafana
 
 **0.6 Browser tabs to open:**
 - App: `http://<IP>` (port 80), signed in with your test account
-- Grafana: `http://localhost:3000`, signed in with the Grafana admin login → Dashboards → **JEE Tutor - Model Monitoring**
+- Grafana: sign in at `http://localhost:3000` with the Grafana admin login, then open the experiment link from section 3
 - MLflow: `http://localhost:5001` → Models → `learner-difficulty`
 
 ---
@@ -212,9 +212,13 @@ docker compose ps monitor --format "{{.Service}}: {{.Status}}"
 
 Grafana tab (`http://localhost:3000`) → **JEE Tutor - Model Monitoring**.
 
-**Set the time range to the experiment.** The dashboard uses the browser's time zone (IST); the experiment ran 18:34–18:57 UTC = 00:04–00:27 IST on 29 Nov.
-Time picker (top right) → **Absolute time range** → From `2026-11-29 00:00:00` → To `2026-11-29 00:28:00` → **Apply time range**.
-(Ending at 00:28 keeps every stat panel on the last shifted window; after that the windows have no traffic.)
+**Open the dashboard on the experiment's time range** with this link (Terminal 2's tunnel must be running). The range is built into the link, so no typing or time-zone settings are needed:
+
+```
+http://localhost:3000/d/jee-tutor-monitoring/?orgId=1&from=1795890600000&to=1795892280000
+```
+
+The time picker (top right) then shows **2026-11-29 00:00:00 to 2026-11-29 00:28:00** (IST; the experiment ran 18:34–18:57 UTC = 00:04–00:27 IST). Ending at 00:28 keeps every stat panel on the last shifted window.
 
 > *"An admin-only dashboard: Grafana reads from Prometheus, which scrapes an adapter over the monitoring database, the trigger log and MLflow. It is reachable only through an authenticated tunnel, with sign-up and anonymous access disabled."*
 
@@ -403,6 +407,6 @@ sed -n '1,4p' docs/monitoring/model_gate_decision.md
 | SSH or the app times out | Security group → set SSH (22) and HTTP (80) to **My IP** again |
 | A service isn't `(healthy)` | `docker compose ps`, wait 1–2 minutes after start; then `docker compose logs --tail 30 <service>` |
 | Label still `pending` in 1.4 | The joiner runs every minute; wait another minute and re-run 1.2 |
-| Grafana panels empty | Set the time range to **29 Nov 00:00 → 00:28 IST** (the experiment), then refresh (↻ next to the time picker) |
+| Grafana panels empty | Open the experiment link from section 3 again (it sets the exact range), then refresh (↻ next to the time picker) |
 | `localhost:3000` doesn't load | Terminal 2's tunnel isn't running; start it again (step 0.3) |
 | Command shows `jee-tutor:local` or pull errors | Only for `docker compose up/run`, which the demo doesn't use. If needed, first run `export APP_IMAGE=$(docker inspect -f '{{.Config.Image}}' $(docker compose ps -q app))` |
