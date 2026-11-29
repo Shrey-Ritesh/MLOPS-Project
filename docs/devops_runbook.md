@@ -458,10 +458,12 @@ To reproduce the Day 4 controlled drift & degradation experiment:
 python scripts/run_drift_experiment.py
 ```
 
-Outputs (isolated under `reports/drift/`, leaving committed champion model and `reports/monitoring/trigger_*` untouched):
-- Machine-readable results: `reports/drift/live_drift_experiment_report.json`
-- Human-readable summary: `reports/drift/live_drift_experiment_report.md`
-- Experiment trigger logs: `reports/drift/trigger_state.json`, `reports/drift/trigger_events.jsonl`
+This is the **offline rehearsal** (simulated windows on the local machine). Its outputs go to
+`reports/drift/offline_rehearsal/` (report JSON/Markdown, `trigger_state.json`, `trigger_events.jsonl`),
+leaving the committed champion and `reports/monitoring/trigger_*` untouched.
+
+The **graded live run** happened on the server on 28 Nov 2026 (§11.4 and §13.1): report in
+`reports/drift/live_drift_experiment_report.md` / `.json`, raw evidence in `reports/monitoring/day4_live/`.
 
 ### 13.4 Troubleshooting and Cooldown Recovery
 

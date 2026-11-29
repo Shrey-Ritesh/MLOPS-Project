@@ -1,85 +1,155 @@
-# Drift and Performance Degradation Live Experiment Report
+# Drift and Performance Degradation Experiment: live run on AWS
 
-**Experiment ID:** `exp_live_drift_20261128_173647`  
-**Shift Injected At:** `2026-11-26T10:30:00+00:00`  
-**Conducted At:** `2026-11-28T17:36:47.787443+00:00`  
-**Owner:** Person 2 (ML: Drift & Retraining)  
+**Experiment ID:** `exp_live_aws_20261128_1834`
+**Run on:** EC2 server, release #45 (`d57cdab`), 28 Nov 2026, 18:34–19:00 UTC
+**Shift injected at:** `2026-11-28T18:44:56Z`
+**Owner:** Person 2 (ML: Drift & Retraining). Run with Person 1 (monitoring and server).
+**Synthetic data notice:** synthetic learners and simulated traffic only (`source = simulated`).
+Nothing here is evidence about real students.
 
----
-
-## 1. Executive Summary & Hypothesis
-
-- **Hypothesis:** When synthetic traffic transitions from champion-baseline patterns to an injected input shift + concept degradation, sliding-window monitoring will distinguish control vs. shifted regimes with 0 false-alarm triggers during control, detect data drift and performance degradation separately within $\le 1$ window of shift onset, and trigger automated retraining with cooldown enforcement.
-- **Control Phase:** 2 windows evaluated, no drift that would trigger a retrain in the control phase (**0** false-alarm retraining triggers; 0 non-trigger dashboard drift/performance alert windows).
-- **Shifted Phase:**
-  - **Data Drift:** `FEATURE_DRIFT:psi:hint_count` detected in `w-20261126T1030Z-15m` (delay: **16.0 min**).
-  - **Performance Degradation:** `PERFORMANCE_DEGRADATION:f1_drop` detected in `w-20261126T1030Z-15m` (delay: **16.0 min**).
-  - **Retraining Trigger:** Fired autonomously on `w-20261126T1030Z-15m`; subsequent window blocked by cooldown (1 blocked).
+Raw evidence: `reports/monitoring/day4_live/` (window reports, alert rows, monitor events, trigger
+event and state, challenger model card, detection report). The earlier offline rehearsal produced
+by `scripts/run_drift_experiment.py` is kept in `reports/drift/offline_rehearsal/`; it is not the
+graded run.
 
 ---
 
-## 2. Injected Shifts & Methodology
+## 1. Hypothesis and result
 
-1. **Control Baseline (`10:00Z - 10:30Z`):** Random windows ($N=450$ per 15-min window) drawn from champion reference distribution (`learner_interactions_shifted_v1.csv`) and scored by `candidate_hgb_shifted_v2`.
-2. **Extra Input Shift (`>= 10:30Z`):** Applied documented input shift (`response_time_seconds * 0.45`, `hint_count + 2`) on baseline interactions ($N=450$ per window), because raw `v1` vs `shifted_v1` input PSI alone is $\le 0.056$.
-3. **Concept Degradation (`>= 10:30Z`):** Flipped 35% of negative-predicted outcomes to `1` to model unseen learner struggle under the shifted regime.
+**Hypothesis:** when live traffic moves from the champion's baseline distribution to a documented
+input shift, windowed monitoring separates the two regimes: data drift is detected within about one
+window of the shift, the retraining trigger fires on its own (not during the control phase), and the
+cooldown stops repeated firing.
 
----
+| Criterion | Result |
+|---|---|
+| Shift detected as data drift | **Yes.** `hint_count` and `response_time_seconds` alerted in 0 of 5 control windows and 3 of 4 shifted windows (the fourth had no traffic). |
+| Trigger fired automatically | **Yes.** On the first window containing shifted traffic, 6.4 min after the shift. Nobody ran training by hand. |
+| No trigger in the control phase | **Yes.** 0 triggers in 5 control windows. |
+| Cooldown held | **Yes.** The next 3 windows were `cooldown_blocked`. |
+| Performance degradation | **Not observed.** F1 stayed within window-to-window noise (§3.2). Expected for a features-only shift. |
+| Control phase free of dashboard alerts | **No.** Every control window had dashboard alerts (§4). None reached the trigger. |
 
-## 3. Data Drift vs. Performance Degradation (Kept Separate)
+## 2. Design
 
-| Signal Category | First Alert Metric | First Window Detected | Detection Delay (min) | Mean F1 (Before -> After) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Data Drift** | `FEATURE_DRIFT:psi:hint_count` | `w-20261126T1030Z-15m` | **16.0 min** | — |
-| **Performance** | `PERFORMANCE_DEGRADATION:f1_drop` | `w-20261126T1030Z-15m` | **16.0 min** | 0.7533 -> 0.3904 |
+**Path:** `scripts/simulate_traffic.py` running in the deployed `app` container →
+`InferenceService.predict_and_log(source="simulated")` → `learner-difficulty` v2 loaded from MLflow
+by the `production` alias → monitoring DB → `monitor` service (2-minute windows, 5-minute label wait)
+→ retraining trigger (`configs/monitoring/retrain_trigger.yaml`, thresholds committed before the run).
 
-- **ROC-AUC (Before -> After):** 0.9539 -> 0.6361
-- **Brier Score (Before -> After):** 0.0903 -> 0.299
+**Traffic:** held-out **test** learners of `learner_interactions_shifted_v1.csv` (the champion's
+dataset; none of these learners were used for training), each replayed in interaction order so the
+label joiner can join `next_interaction_lower_difficulty` labels. 2.5 rows/s, about 300 rows per
+window. Every prediction came from v2 with no fallback.
 
----
+| Phase | UTC | Rows | Traffic |
+|---|---|---|---|
+| Control | 18:34:28 – 18:44:56 | 1,500 | Baseline (unchanged features) |
+| Shifted | 18:44:56 – 18:51:16 | 900 | Same learners' distribution with `response_time_seconds × 0.45` and `hint_count + 2` (faster answers, more hints) |
 
-## 4. Retraining Trigger Execution & Lineage
+The shift changes **features only**; the learners' difficulty choices, and therefore the labels,
+are unchanged.
 
-```json
-{
-  "trigger_id": "trig_20261126_104500_33d261",
-  "fired_at": "2026-11-26T10:45:00.000Z",
-  "condition_met": "feature_drift_exceeded_threshold (FEATURE_DRIFT:psi:hint_count, FEATURE_DRIFT:psi:response_time_seconds)",
-  "evidence_window_ids": [
-    "w-20261126T1030Z-15m"
-  ],
-  "data_snapshot_sha256": "2ef6dee147ea9f5bd9211f3e0d8b4bc6e17c3cdc18fd1c5ab37265597fdcfc67",
-  "snapshot_source": "monitoring_db",
-  "training_data_source": "predefined_shifted_synthetic",
-  "training_dataset_path": "data/synthetic/learner_interactions_shifted_v1.csv",
-  "retraining_dataset_note": "Snapshot recorded for lineage; pipeline execution skipped (dry_run)",
-  "cooldown_until": "2026-11-26T12:00:00.000Z",
-  "correlation_id": "dry_run",
-  "pipeline_run_id": "dry_run",
-  "training_status": "skipped_dry_run",
-  "training_runner": null,
-  "training_command": null,
-  "training_exit_code": null,
-  "registration_status": "skipped_dry_run",
-  "registration_exit_code": null,
-  "registration_error": null,
-  "challenger_model_version": null,
-  "mlflow_model_name": "learner-difficulty",
-  "mlflow_model_version": null,
-  "gate_status": "skipped_dry_run",
-  "promotion_status": "not_promoted",
-  "production_alias_changed": false,
-  "status": "dry_run"
-}
-```
+## 3. Results, data drift and performance kept separate
 
-- **Cooldown Verification:** Window 4 (`10:45Z - 11:00Z`) returned `cooldown_blocked` (`Cooldown active until 2026-11-26T12:00:00.000Z (3600s remaining)`).
-- **Snapshot & Retraining Lineage:** Snapshot recorded for lineage from joined monitoring rows (`snapshot_source=monitoring_db`, `data_snapshot_sha256=2ef6dee147ea9f5bd9211f3e0d8b4bc6e17c3cdc18fd1c5ab37265597fdcfc67`); candidate retrained on the documented shifted dataset (`learner_interactions_shifted_v1.csv`) in real trigger runs (`execute_pipeline=False` dry-run in this experiment to preserve the committed champion). Direct training on DB snapshots is deferred as future work.
-- **EC2 Runner Deviation:** Locally and in CI, the trigger attempts `dvc repro train_challenger` (`training_runner: "dvc"`). Because the EC2 `monitor` container image excludes `dvc` and `.git`, live server runs execute the fallback `python -m src.track_b.train_candidate` (`training_runner: "python_fallback"`).
+Per-window values (from `reports/monitoring/day4_live/windows.json`; PSI alert level 0.20):
 
----
+| Window (start) | Phase | Predictions | Labelled | PSI `hint_count` | PSI `response_time_seconds` | Prediction PSI | F1 | ROC-AUC |
+|---|---|---|---|---|---|---|---|---|
+| 18:34 | control | 210 | 210 | 0.037 | 0.097 | 0.115 | 0.796 | 0.956 |
+| 18:36 | control | 289 | 289 | 0.002 | 0.033 | 0.024 | 0.585 | 0.908 |
+| 18:38 | control | 289 | 289 | 0.008 | 0.019 | 0.029 | 0.598 | 0.928 |
+| 18:40 | control | 289 | 289 | 0.015 | 0.011 | 0.027 | 0.622 | 0.879 |
+| 18:42 | control | 289 | 289 | 0.033 | 0.055 | 0.019 | 0.712 | 0.934 |
+| 18:44 | straddles the shift | 276 | 176 | **1.011** | **0.377** | 0.082 | 0.773 | 0.938 |
+| 18:46 | shifted | 289 | 289 | **8.252** | **1.403** | 0.047 | 0.608 | 0.917 |
+| 18:48 | shifted | 289 | 289 | **8.252** | **1.462** | 0.024 | 0.575 | 0.880 |
+| 18:50 | shifted | 180 | 120 | **8.252** | **1.388** | 0.020 | 0.667 | 0.902 |
+| 18:52 | after traffic | 0 | 0 | – | – | – | – | – |
 
-## 5. Limitations & Ethical Boundary
+### 3.1 Data drift
 
-> [!NOTE]
-> **Synthetic Data Disclaimer:** All traffic, learner patterns, injected shifts, and evaluation results are synthetic simulations. These findings demonstrate monitoring and automated retraining governance, not clinical conclusions about human JEE learners.
+- The two injected features stay far below the alert level in every control window (max PSI 0.097)
+  and jump far above it from the first shifted window on (`hint_count` 8.25, `response_time_seconds`
+  ≥ 1.39).
+- **Detection delay:**
+  - to the retraining trigger: **6.4 min** (shift 18:44:56 → straddling window closes 18:46 →
+    evaluated 18:51:20 after the 5-minute label wait);
+  - in the detection report, which ignores the straddling window: **8.4 min** (first fully shifted
+    window evaluated 18:53:20).
+  Most of the delay is the deliberate label wait, not the window length.
+- Prediction PSI stayed below its 0.15 alert level throughout: the model's output distribution
+  barely moved, even though its inputs did.
+
+### 3.2 Performance
+
+- Mean over windows: F1 **0.663** before the shift, **0.616** after; ROC-AUC 0.921 → 0.900;
+  Brier 0.109 → 0.126 (`detection_report.json`).
+- With about 290 labels per window, F1 varies by roughly ±0.07 from window to window (control
+  windows alone range from 0.585 to 0.796), so the difference is within noise.
+- `f1_drop` alerts fired in 3 of 5 **control** windows and 2 of 4 shifted windows, so they do not
+  separate the regimes. This is why the trigger requires 1,000 labels before an F1 drop can fire
+  it (`min_labeled_for_perf`, #37).
+- **Conclusion: data drift without a clear performance degradation.** Expected, because the shift
+  changes features but not the difficulty choices that define the labels. Showing a real
+  performance drop would need a concept shift (changing the replayed difficulty choices), which this
+  run did not include.
+
+## 4. Control-phase alerts (false alarms)
+
+| | Count |
+|---|---|
+| Retraining triggers in the control phase | **0** |
+| Control windows with at least one drift or performance alert on the dashboard | **5 of 5** |
+
+Sources of the control-phase alerts:
+- `topic` (40 categories) and `prior_interaction_count` alerted in every control window. The replay
+  starts every learner at the beginning of their history, and 300 rows spread over 40 topics give a
+  noisy categorical PSI. Both stay visible on the dashboard but are excluded from the trigger
+  (`exclude_features_from_trigger`, #37).
+- `recent_accuracy` alerted in the first control window (PSI 3.42): the first rows of every
+  replayed learner carry the session-start value. It did not recur.
+- `f1_drop` in 3 control windows: sampling noise (§3.2).
+
+## 5. Retraining trigger and lineage
+
+From `reports/monitoring/day4_live/trigger_events.jsonl`:
+
+| Field | Value |
+|---|---|
+| `trigger_id` | `trig_20261128_184600_8d3892` |
+| `condition_met` | `feature_drift_exceeded_threshold` on `recent_accuracy`, `hint_count`, `response_time_seconds` |
+| `evidence_window_ids` | `w-20261128T1844Z-2m` |
+| `data_snapshot_sha256` | `8d1da492…f28a9` (monitoring rows, recorded for lineage) |
+| `training_status` / `training_runner` | `completed` / `python_fallback` (exit 0) |
+| `registration_status` / `mlflow_model_version` | `succeeded` / `3` (alias `challenger`) |
+| `gate_status` / `promotion_status` | `pending_evaluation` / `not_promoted` |
+| `production_alias_changed` | `false` |
+| `cooldown_until` | `2026-11-28T18:56:00Z` (5 simulated windows × 2 min) |
+
+The condition counted `recent_accuracy` alongside the two injected features. The two injected
+features alone meet the rule (at least 2 features at PSI ≥ 0.20), so the trigger would have fired
+without it.
+
+Lineage on the challenger: MLflow v3 tags `trigger_id`, `snapshot_sha256`, `evidence_window_ids`;
+the model card records `git_commit d57cdab`, `config_sha256`, `dataset_sha256`, `seed 20261015`.
+
+**Downstream:** gate v2 rejected v3 (`REJECT_CHALLENGER_RETAIN_CHAMPION`, identical metrics to the
+champion; `reports/track_b/promotion_decision_v2.json`, MLflow run `723513f7…`), and `production`
+stays v2. See `docs/governance/decision_record_challenger_v3.md`.
+
+## 6. Limitations
+
+- **Synthetic data only**; small windows (about 300 rows), one run, one shift.
+- **No concept shift**, so the experiment demonstrates detection of data drift, not of performance
+  degradation.
+- **Training data:** the challenger is trained on the committed synthetic training set, not on the
+  monitoring snapshot (recorded for lineage only), so it reproduces the champion. A future design
+  should train on validated recent data.
+- **DVC on the server:** the image has no `dvc` or `.git`, so the trigger uses the documented
+  fallback (`python -m src.track_b.train_candidate`) instead of `dvc repro train_challenger`.
+- **Detection delay** is dominated by the 5-minute label wait; a faster data-drift path could
+  evaluate features before labels arrive.
+- **Reproduction on the release build:** release #51 changed only the dashboard adapter; the app,
+  inference, monitor and trigger code are identical to the build this run used (#45), so this run
+  is the release-build record.

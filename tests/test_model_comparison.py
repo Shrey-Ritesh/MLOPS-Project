@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import uuid
 
 import joblib
@@ -366,3 +367,27 @@ def test_end_to_end_comparison_gate_v2_promotion_and_rollback(tmp_path):
     assert rej_event["alias"] == "rejected_candidate"
     assert str(client.get_model_version_by_alias("learner-difficulty", "production").version) == v1
     assert str(client.get_model_version_by_alias("learner-difficulty", "rejected_candidate").version) == v2
+
+
+def test_registration_logs_seed_so_gate_v2_reproducibility_can_read_it(tmp_path):
+    """register_mlflow must copy the model card's seed into MLflow, where gate v2 reads it."""
+    mlflow = pytest.importorskip("mlflow")
+    from mlflow import MlflowClient
+    from src.track_b.model_comparison import load_model_from_mlflow
+    from src.track_b.register_mlflow import log_model_run
+
+    uri = f"sqlite:///{(tmp_path / 'mlflow.db').as_posix()}"
+    mlflow.set_tracking_uri(uri)
+    exp_id = mlflow.set_experiment("track_b_learner_difficulty").experiment_id
+    client = MlflowClient(tracking_uri=uri)
+
+    card = json.loads(open("models/track_b/candidate/model_card.json", encoding="utf-8").read())
+    _, version = log_model_run(
+        client, exp_id, Path("models/track_b/candidate"), "candidate_hgb_shifted_v2",
+        {"model_id": card["model_id"], "decision_threshold": card["decision_threshold"]},
+        {}, {"role": "candidate"}, [], dedupe_by_sha=False,
+    )
+    client.set_registered_model_alias("learner-difficulty", "challenger", version)
+
+    loaded = load_model_from_mlflow(alias="challenger", tracking_uri=uri)
+    assert loaded.card["seed"] == str(card["seed"])
