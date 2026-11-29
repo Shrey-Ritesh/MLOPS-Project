@@ -1,164 +1,340 @@
 {
-  "experiment_id": "exp_live_drift_20261128_173647",
-  "conducted_at": "2026-11-28T17:36:47.787443+00:00",
-  "shift_injected_at": "2026-11-26T10:30:00+00:00",
-  "window_sample_size": 450,
+  "experiment_id": "exp_live_aws_20261128_1834",
+  "synthetic_data_notice": "Synthetic learners and simulated traffic only; not evidence about real students.",
+  "environment": {
+    "host": "EC2 (ap-southeast-2)",
+    "release": "#45",
+    "git_commit": "d57cdab188a4fd9662a46014bc381bd4659022e0",
+    "model_served": "learner-difficulty v2 (alias production, MLflow)",
+    "window_minutes": 2,
+    "label_wait_minutes": 5
+  },
   "phases": {
     "control": {
-      "windows_evaluated": 2,
-      "false_alarm_drift_windows": 0,
-      "trigger_fired": false
+      "start": "2026-11-28T18:34:28Z",
+      "end": "2026-11-28T18:44:56Z",
+      "rows": 1500,
+      "traffic": "baseline, held-out test learners"
     },
     "shifted": {
-      "windows_evaluated": 2,
-      "data_drift_detected": true,
-      "first_data_drift_metric": "FEATURE_DRIFT:psi:hint_count",
-      "data_drift_delay_minutes": 16.0,
-      "performance_degradation_detected": true,
-      "first_performance_metric": "PERFORMANCE_DEGRADATION:f1_drop",
-      "performance_delay_minutes": 16.0,
-      "trigger_fired": true,
-      "cooldown_blocked_count": 1
+      "start": "2026-11-28T18:44:56Z",
+      "end": "2026-11-28T18:51:16Z",
+      "rows": 900,
+      "shift": {
+        "response_time_seconds": "x 0.45",
+        "hint_count": "+ 2"
+      },
+      "concept_shift": false
     }
   },
-  "trigger_results": [
+  "shift_injected_at": "2026-11-28T18:44:56Z",
+  "results": {
+    "control_retraining_triggers": 0,
+    "control_windows_with_dashboard_alerts": 5,
+    "control_windows_total": 5,
+    "injected_feature_alerts": {
+      "control_windows": 0,
+      "shifted_windows": 3,
+      "shifted_windows_total": 4
+    },
+    "detection_delay_minutes": {
+      "to_trigger": 6.4,
+      "detection_report_first_full_window": 8.4
+    },
+    "performance": {
+      "mean_f1_before": 0.6625,
+      "mean_f1_after": 0.6163,
+      "mean_roc_auc_before": 0.9207,
+      "mean_roc_auc_after": 0.8998,
+      "mean_brier_before": 0.1086,
+      "mean_brier_after": 0.1261,
+      "conclusion": "data drift without a clear performance degradation (difference within window-to-window noise)"
+    },
+    "cooldown_blocked_windows": 3
+  },
+  "trigger_event": {
+    "trigger_id": "trig_20261128_184600_8d3892",
+    "fired_at": "2026-11-28T18:46:00.000Z",
+    "condition_met": "feature_drift_exceeded_threshold (FEATURE_DRIFT:psi:recent_accuracy, FEATURE_DRIFT:psi:hint_count, FEATURE_DRIFT:psi:response_time_seconds)",
+    "evidence_window_ids": [
+      "w-20261128T1844Z-2m"
+    ],
+    "data_snapshot_sha256": "8d1da492e44fd1e25cfcf4138b70f152dbd12068c034a14a6fda82b99e7f28a9",
+    "snapshot_source": "monitoring_db",
+    "training_data_source": "predefined_shifted_synthetic",
+    "training_dataset_path": "data/synthetic/learner_interactions_shifted_v1.csv",
+    "retraining_dataset_note": "Snapshot recorded for lineage; candidate retrained on the documented shifted dataset",
+    "cooldown_until": "2026-11-28T18:56:00.000Z",
+    "correlation_id": "run_d15d8cd14cef",
+    "pipeline_run_id": "run_d15d8cd14cef",
+    "training_status": "completed",
+    "training_runner": "python_fallback",
+    "training_command": "/opt/venv/bin/python -m src.track_b.train_candidate --output-dir /app/data/state/retraining/challenger --comparison-out /app/data/state/retraining/challenger_comparison.json",
+    "training_exit_code": 0,
+    "registration_status": "succeeded",
+    "registration_exit_code": 0,
+    "registration_error": null,
+    "challenger_model_version": "candidate_hgb_shifted_v2",
+    "mlflow_model_name": "learner-difficulty",
+    "mlflow_model_version": "3",
+    "gate_status": "pending_evaluation",
+    "promotion_status": "not_promoted",
+    "production_alias_changed": false,
+    "status": "success"
+  },
+  "downstream": {
+    "gate": "promotion_gate_v2",
+    "decision": "REJECT_CHALLENGER_RETAIN_CHAMPION",
+    "decision_file": "reports/track_b/promotion_decision_v2.json",
+    "mlflow_run_id": "723513f7fa444556b373580564bb4886",
+    "production_after": "2"
+  },
+  "windows": [
     {
-      "trigger_id": "trig_20261126_104500_33d261",
-      "fired_at": "2026-11-26T10:45:00.000Z",
-      "condition_met": "feature_drift_exceeded_threshold (FEATURE_DRIFT:psi:hint_count, FEATURE_DRIFT:psi:response_time_seconds)",
-      "evidence_window_ids": [
-        "w-20261126T1030Z-15m"
-      ],
-      "data_snapshot_sha256": "2ef6dee147ea9f5bd9211f3e0d8b4bc6e17c3cdc18fd1c5ab37265597fdcfc67",
-      "snapshot_source": "monitoring_db",
-      "training_data_source": "predefined_shifted_synthetic",
-      "training_dataset_path": "data/synthetic/learner_interactions_shifted_v1.csv",
-      "retraining_dataset_note": "Snapshot recorded for lineage; pipeline execution skipped (dry_run)",
-      "cooldown_until": "2026-11-26T12:00:00.000Z",
-      "correlation_id": "dry_run",
-      "pipeline_run_id": "dry_run",
-      "training_status": "skipped_dry_run",
-      "training_runner": null,
-      "training_command": null,
-      "training_exit_code": null,
-      "registration_status": "skipped_dry_run",
-      "registration_exit_code": null,
-      "registration_error": null,
-      "challenger_model_version": null,
-      "mlflow_model_name": "learner-difficulty",
-      "mlflow_model_version": null,
-      "gate_status": "skipped_dry_run",
-      "promotion_status": "not_promoted",
-      "production_alias_changed": false,
-      "status": "dry_run"
+      "window_id": "w-20261128T1834Z-2m",
+      "status": "alert",
+      "n_predictions": 210,
+      "n_labelled": 210,
+      "psi_hint_count": 0.0374,
+      "psi_response_time_seconds": 0.0968,
+      "prediction_psi": 0.1154,
+      "f1": 0.7963,
+      "roc_auc": 0.9555
     },
     {
-      "status": "cooldown_blocked",
-      "reason": "Cooldown active until 2026-11-26T12:00:00.000Z (3600s remaining)"
+      "window_id": "w-20261128T1836Z-2m",
+      "status": "alert",
+      "n_predictions": 289,
+      "n_labelled": 289,
+      "psi_hint_count": 0.0023,
+      "psi_response_time_seconds": 0.0328,
+      "prediction_psi": 0.0239,
+      "f1": 0.5846,
+      "roc_auc": 0.9084
+    },
+    {
+      "window_id": "w-20261128T1838Z-2m",
+      "status": "alert",
+      "n_predictions": 289,
+      "n_labelled": 289,
+      "psi_hint_count": 0.0077,
+      "psi_response_time_seconds": 0.0194,
+      "prediction_psi": 0.0292,
+      "f1": 0.5977,
+      "roc_auc": 0.9276
+    },
+    {
+      "window_id": "w-20261128T1840Z-2m",
+      "status": "alert",
+      "n_predictions": 289,
+      "n_labelled": 289,
+      "psi_hint_count": 0.015,
+      "psi_response_time_seconds": 0.0112,
+      "prediction_psi": 0.0268,
+      "f1": 0.6222,
+      "roc_auc": 0.8786
+    },
+    {
+      "window_id": "w-20261128T1842Z-2m",
+      "status": "alert",
+      "n_predictions": 289,
+      "n_labelled": 289,
+      "psi_hint_count": 0.0332,
+      "psi_response_time_seconds": 0.0545,
+      "prediction_psi": 0.0188,
+      "f1": 0.7115,
+      "roc_auc": 0.9336
+    },
+    {
+      "window_id": "w-20261128T1844Z-2m",
+      "status": "alert",
+      "n_predictions": 276,
+      "n_labelled": 176,
+      "psi_hint_count": 1.0113,
+      "psi_response_time_seconds": 0.3771,
+      "prediction_psi": 0.0816,
+      "f1": 0.7733,
+      "roc_auc": 0.9376
+    },
+    {
+      "window_id": "w-20261128T1846Z-2m",
+      "status": "alert",
+      "n_predictions": 289,
+      "n_labelled": 289,
+      "psi_hint_count": 8.252,
+      "psi_response_time_seconds": 1.4031,
+      "prediction_psi": 0.0465,
+      "f1": 0.6076,
+      "roc_auc": 0.917
+    },
+    {
+      "window_id": "w-20261128T1848Z-2m",
+      "status": "alert",
+      "n_predictions": 289,
+      "n_labelled": 289,
+      "psi_hint_count": 8.252,
+      "psi_response_time_seconds": 1.4622,
+      "prediction_psi": 0.0239,
+      "f1": 0.5747,
+      "roc_auc": 0.8802
+    },
+    {
+      "window_id": "w-20261128T1850Z-2m",
+      "status": "alert",
+      "n_predictions": 180,
+      "n_labelled": 120,
+      "psi_hint_count": 8.252,
+      "psi_response_time_seconds": 1.3882,
+      "prediction_psi": 0.0201,
+      "f1": 0.6667,
+      "roc_auc": 0.9023
+    },
+    {
+      "window_id": "w-20261128T1852Z-2m",
+      "status": "insufficient_data",
+      "n_predictions": 0,
+      "n_labelled": 0,
+      "psi_hint_count": null,
+      "psi_response_time_seconds": null,
+      "prediction_psi": null,
+      "f1": null,
+      "roc_auc": null
     }
   ],
-  "retraining_dataset_note": "Snapshot recorded for lineage; candidate retrained on the documented shifted dataset (pipeline skipped via execute_pipeline=False during live drift experiment; direct training on DB snapshots is deferred as future work).",
-  "detection_report_raw": {
-    "shift_at": "2026-11-26T10:30:00.000Z",
+  "detection_report": {
+    "shift_at": "2026-11-28T18:44:56.000Z",
     "windows": {
-      "total": 4,
-      "control": 2,
-      "shifted": 2,
-      "straddling_excluded": [],
+      "total": 10,
+      "control": 5,
+      "shifted": 4,
+      "straddling_excluded": [
+        "w-20261128T1844Z-2m"
+      ],
       "insufficient_data": {
         "control": 0,
-        "shifted": 0
+        "shifted": 1
       }
     },
     "control_phase": {
-      "windows_alerting_by_category": {},
-      "alerting_windows_by_category": {},
-      "false_alarm_windows_drift_or_performance": [],
-      "false_alarm_rate_drift_or_performance": 0.0,
+      "windows_alerting_by_category": {
+        "drift": 5,
+        "performance": 3
+      },
+      "alerting_windows_by_category": {
+        "drift": [
+          "w-20261128T1834Z-2m",
+          "w-20261128T1836Z-2m",
+          "w-20261128T1838Z-2m",
+          "w-20261128T1840Z-2m",
+          "w-20261128T1842Z-2m"
+        ],
+        "performance": [
+          "w-20261128T1836Z-2m",
+          "w-20261128T1838Z-2m",
+          "w-20261128T1840Z-2m"
+        ]
+      },
+      "false_alarm_windows_drift_or_performance": [
+        "w-20261128T1834Z-2m",
+        "w-20261128T1836Z-2m",
+        "w-20261128T1838Z-2m",
+        "w-20261128T1840Z-2m",
+        "w-20261128T1842Z-2m"
+      ],
+      "false_alarm_rate_drift_or_performance": 1.0,
       "note": "health/validity alerts before the shift are listed but are not counted as drift false alarms"
     },
     "detection_by_metric": {
       "FEATURE_DRIFT:psi:hint_count": {
         "category": "drift",
-        "first_window": "w-20261126T1030Z-15m",
-        "first_window_end": "2026-11-26T10:45:00.000Z",
-        "first_evaluated_at": "2026-11-26T10:46:00.000Z",
-        "delay_minutes": 16.0,
-        "windows_alerting": 2,
-        "share_of_shifted_windows": 1.0,
+        "first_window": "w-20261128T1846Z-2m",
+        "first_window_end": "2026-11-28T18:48:00.000Z",
+        "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+        "delay_minutes": 8.4,
+        "windows_alerting": 3,
+        "share_of_shifted_windows": 0.75,
         "control_windows_alerting": 0
       },
       "FEATURE_DRIFT:psi:response_time_seconds": {
         "category": "drift",
-        "first_window": "w-20261126T1030Z-15m",
-        "first_window_end": "2026-11-26T10:45:00.000Z",
-        "first_evaluated_at": "2026-11-26T10:46:00.000Z",
-        "delay_minutes": 16.0,
-        "windows_alerting": 2,
-        "share_of_shifted_windows": 1.0,
+        "first_window": "w-20261128T1846Z-2m",
+        "first_window_end": "2026-11-28T18:48:00.000Z",
+        "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+        "delay_minutes": 8.4,
+        "windows_alerting": 3,
+        "share_of_shifted_windows": 0.75,
         "control_windows_alerting": 0
+      },
+      "FEATURE_DRIFT:psi:prior_interaction_count": {
+        "category": "drift",
+        "first_window": "w-20261128T1846Z-2m",
+        "first_window_end": "2026-11-28T18:48:00.000Z",
+        "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+        "delay_minutes": 8.4,
+        "windows_alerting": 3,
+        "share_of_shifted_windows": 0.75,
+        "control_windows_alerting": 5
       },
       "CATEGORICAL_DRIFT:psi:topic": {
         "category": "drift",
-        "first_window": "w-20261126T1030Z-15m",
-        "first_window_end": "2026-11-26T10:45:00.000Z",
-        "first_evaluated_at": "2026-11-26T10:46:00.000Z",
-        "delay_minutes": 16.0,
-        "windows_alerting": 1,
+        "first_window": "w-20261128T1846Z-2m",
+        "first_window_end": "2026-11-28T18:48:00.000Z",
+        "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+        "delay_minutes": 8.4,
+        "windows_alerting": 2,
         "share_of_shifted_windows": 0.5,
-        "control_windows_alerting": 0
+        "control_windows_alerting": 5
       },
       "PERFORMANCE_DEGRADATION:f1_drop": {
         "category": "performance",
-        "first_window": "w-20261126T1030Z-15m",
-        "first_window_end": "2026-11-26T10:45:00.000Z",
-        "first_evaluated_at": "2026-11-26T10:46:00.000Z",
-        "delay_minutes": 16.0,
+        "first_window": "w-20261128T1846Z-2m",
+        "first_window_end": "2026-11-28T18:48:00.000Z",
+        "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+        "delay_minutes": 8.4,
         "windows_alerting": 2,
-        "share_of_shifted_windows": 1.0,
-        "control_windows_alerting": 0
+        "share_of_shifted_windows": 0.5,
+        "control_windows_alerting": 3
       }
     },
     "data_drift_detection": {
       "metric": "FEATURE_DRIFT:psi:hint_count",
       "category": "drift",
-      "first_window": "w-20261126T1030Z-15m",
-      "first_window_end": "2026-11-26T10:45:00.000Z",
-      "first_evaluated_at": "2026-11-26T10:46:00.000Z",
-      "delay_minutes": 16.0,
-      "windows_alerting": 2,
-      "share_of_shifted_windows": 1.0,
+      "first_window": "w-20261128T1846Z-2m",
+      "first_window_end": "2026-11-28T18:48:00.000Z",
+      "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+      "delay_minutes": 8.4,
+      "windows_alerting": 3,
+      "share_of_shifted_windows": 0.75,
       "control_windows_alerting": 0
     },
     "performance_detection": {
       "metric": "PERFORMANCE_DEGRADATION:f1_drop",
       "category": "performance",
-      "first_window": "w-20261126T1030Z-15m",
-      "first_window_end": "2026-11-26T10:45:00.000Z",
-      "first_evaluated_at": "2026-11-26T10:46:00.000Z",
-      "delay_minutes": 16.0,
+      "first_window": "w-20261128T1846Z-2m",
+      "first_window_end": "2026-11-28T18:48:00.000Z",
+      "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+      "delay_minutes": 8.4,
       "windows_alerting": 2,
-      "share_of_shifted_windows": 1.0,
-      "control_windows_alerting": 0
+      "share_of_shifted_windows": 0.5,
+      "control_windows_alerting": 3
     },
     "performance_trend": {
       "before_shift": {
-        "windows_with_performance": 2,
-        "mean_f1": 0.7533,
-        "mean_roc_auc": 0.9539,
-        "mean_brier": 0.0903
+        "windows_with_performance": 5,
+        "mean_f1": 0.6625,
+        "mean_roc_auc": 0.9207,
+        "mean_brier": 0.1086
       },
       "after_shift": {
-        "windows_with_performance": 2,
-        "mean_f1": 0.3904,
-        "mean_roc_auc": 0.6361,
-        "mean_brier": 0.299
+        "windows_with_performance": 3,
+        "mean_f1": 0.6163,
+        "mean_roc_auc": 0.8998,
+        "mean_brier": 0.1261
       }
     },
     "contract_ids": [
       "track_b_difficulty_v1"
     ]
   },
-  "limitations": "Conducted on SYNTHETIC learner data only; findings not validated for real students.",
-  "mlflow_run_id": "f4657ce58e854d72ab62620e200dc83a"
+  "evidence_dir": "reports/monitoring/day4_live/"
 }
