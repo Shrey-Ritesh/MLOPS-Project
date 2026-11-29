@@ -211,7 +211,9 @@ docker compose ps monitor --format "{{.Service}}: {{.Status}}"
 ## 3. Performance dashboard (Person 4, ~4 min)
 
 Grafana tab (`http://localhost:3000`) → **JEE Tutor - Model Monitoring**.
-Set the time range (top right) to **2026-11-28 18:30:00 → 2026-11-28 19:20:00** (UTC) for the experiment.
+Set the time range for the experiment. The dashboard uses the **browser's time zone (IST)**, and the experiment ran 18:34–18:57 UTC = **00:04–00:27 IST on 29 Nov**:
+time picker (top right) → **Absolute time range** → From `2026-11-29 00:00:00`, To `2026-11-29 00:50:00` → **Apply time range**. The shift shows at about **00:15 IST**.
+(Or: time picker → *Change time settings* → Time zone **UTC**, then `2026-11-28 18:30:00` → `2026-11-28 19:20:00`.)
 
 > *"An admin-only dashboard: Grafana reads from Prometheus, which scrapes an adapter over the monitoring database, the trigger log and MLflow. It is reachable only through an authenticated tunnel, with sign-up and anonymous access disabled."*
 
@@ -221,7 +223,7 @@ Walk through in this order:
 |---|---|
 | Total Predictions · P95 Inference Latency · Fallback Rate | "Every prediction counted; latency in milliseconds; fallback zero, so the real model served every request." |
 | Prediction Score Distribution · Prediction Drift (PSI) | "Model outputs stayed stable: prediction PSI under its alert level." |
-| Feature-level Drift (PSI) | Point at **18:44**: "the injected features jump far above 0.2 exactly at the shift point." |
+| Feature-level Drift (PSI) | Point at **about 00:15 IST** (18:44 UTC): "the injected features jump far above 0.2 exactly at the shift point." |
 | Model Performance · Performance Evaluation Status | "F1 and ROC-AUC per window from joined labels." |
 | Unacknowledged Alerts + historical totals | "36 alerts during the experiment: 32 critical, 4 warning." (Unacknowledged is 0 today because nothing is breaching now.) |
 | Total Retraining Triggers · Latest Trigger Outcome · Training Status · Training Runner · Exit Code · Cooldown | "One trigger, automatic; training completed, exit 0; the cooldown prevented repeat runs." |
@@ -399,6 +401,6 @@ sed -n '1,4p' docs/monitoring/model_gate_decision.md
 | SSH or the app times out | Security group → set SSH (22) and HTTP (80) to **My IP** again |
 | A service isn't `(healthy)` | `docker compose ps`, wait 1–2 minutes after start; then `docker compose logs --tail 30 <service>` |
 | Label still `pending` in 1.4 | The joiner runs every minute; wait another minute and re-run 1.2 |
-| Grafana panels empty | Check the time range is 28 Nov 18:30–19:20 for the experiment, or "Last 15 minutes" for live data |
+| Grafana panels empty | Check the time range: 29 Nov 00:00–00:50 **IST** for the experiment (18:30–19:20 UTC), or "Last 15 minutes" for live data |
 | `localhost:3000` doesn't load | Terminal 2's tunnel isn't running; start it again (step 0.3) |
 | Command shows `jee-tutor:local` or pull errors | Only for `docker compose up/run`, which the demo doesn't use. If needed, first run `export APP_IMAGE=$(docker inspect -f '{{.Config.Image}}' $(docker compose ps -q app))` |
