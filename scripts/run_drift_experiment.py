@@ -106,7 +106,7 @@ def _log_window_records(
 
 def run_experiment(
     db_path: Path = Path("data/monitoring/drift_experiment.sqlite3"),
-    report_out_dir: Path = Path("reports/drift"),
+    report_out_dir: Path = Path("reports/drift/offline_rehearsal"),
     reset_trigger_logs: bool = True,
 ) -> dict:
     db_path.parent.mkdir(parents=True, exist_ok=True)
