@@ -1,0 +1,1550 @@
+[
+ {
+  "window_id": "w-20261128T1834Z-2m",
+  "status": "alert",
+  "n_predictions": 210,
+  "n_labelled": 210,
+  "report": {
+   "report_version": "1.1.0",
+   "window_id": "w-20261128T1834Z-2m",
+   "contract_id": "track_b_difficulty_v1",
+   "start": "2026-11-28T18:34:00.000Z",
+   "end": "2026-11-28T18:36:00.000Z",
+   "evaluated_at": "2026-11-28T18:41:02.290Z",
+   "status": "alert",
+   "n_predictions": 210,
+   "n_labelled": 210,
+   "n_label_pending": 0,
+   "n_label_expired": 0,
+   "n_label_excluded": 0,
+   "health": {
+    "p50": 4.954,
+    "p95": 7.13,
+    "error_rate": 0.0,
+    "timeout_rate": 0.0,
+    "fallback_rate": 0.0,
+    "by_source": {
+     "simulated": 210
+    },
+    "by_model_version": {
+     "2": 210
+    }
+   },
+   "validity": {
+    "contract_mismatch": 0,
+    "schema_failures": 0,
+    "out_of_range": 0,
+    "unseen_topics": 0,
+    "schema_failure_rate": 0.0,
+    "out_of_range_rate": 0.0,
+    "unseen_topic_rate": 0.0,
+    "unseen_topic_names": {}
+   },
+   "prediction_distribution": {
+    "n_scored": 210,
+    "mean_score": 0.3688,
+    "positive_rate": 0.2476,
+    "score_bins": [
+     0.0,
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5,
+     0.6,
+     0.7,
+     0.8,
+     0.9,
+     1.0
+    ],
+    "score_counts": [
+     86,
+     14,
+     8,
+     12,
+     12,
+     15,
+     11,
+     6,
+     11,
+     35
+    ]
+   },
+   "drift": {
+    "recent_accuracy": {
+     "psi": 3.4169,
+     "ks_stat": 0.3785,
+     "ks_p": 9.409333338364951e-23,
+     "status": "ALERT"
+    },
+    "mistake_count": {
+     "psi": 0.0178,
+     "ks_stat": 0.0636,
+     "ks_p": 0.46311579618534016,
+     "status": "OK"
+    },
+    "hint_count": {
+     "psi": 0.0374,
+     "ks_stat": 0.0674,
+     "ks_p": 0.39040391110797623,
+     "status": "OK"
+    },
+    "response_time_seconds": {
+     "psi": 0.0968,
+     "ks_stat": 0.0809,
+     "ks_p": 0.19382999431614964,
+     "status": "OK"
+    },
+    "prior_interaction_count": {
+     "psi": 8.587,
+     "ks_stat": 0.931,
+     "ks_p": 1.192740572591756e-174,
+     "status": "ALERT"
+    },
+    "topic": {
+     "psi": 0.49,
+     "status": "ALERT"
+    },
+    "selected_difficulty": {
+     "psi": 0.0191,
+     "status": "OK"
+    },
+    "previous_difficulty": {
+     "psi": 0.0169,
+     "status": "OK"
+    }
+   },
+   "prediction_psi": 0.1154,
+   "performance": {
+    "f1": 0.7963,
+    "roc_auc": 0.9555,
+    "brier": 0.0946
+   },
+   "alerts": [
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:recent_accuracy",
+     "value": 3.4169,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:recent_accuracy breached threshold (3.4169 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:prior_interaction_count",
+     "value": 8.587,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:prior_interaction_count breached threshold (8.587 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "CATEGORICAL_DRIFT:psi:topic",
+     "value": 0.49,
+     "threshold": 0.2,
+     "message": "CATEGORICAL_DRIFT:psi:topic breached threshold (0.49 >= 0.2)"
+    },
+    {
+     "severity": "warning",
+     "category": "drift",
+     "metric": "PREDICTION_DRIFT:prediction_psi",
+     "value": 0.1154,
+     "threshold": 0.1,
+     "message": "PREDICTION_DRIFT:prediction_psi breached threshold (0.1154 >= 0.1)"
+    }
+   ],
+   "reference_dataset_sha256": "52876f92add9058271b7d42bccb7c83e197815a19be7184642ab8e8e24fbafc0",
+   "champion_version": "2",
+   "thresholds": {
+    "min_predictions_for_rates": 10,
+    "config_version": 1
+   }
+  }
+ },
+ {
+  "window_id": "w-20261128T1836Z-2m",
+  "status": "alert",
+  "n_predictions": 289,
+  "n_labelled": 289,
+  "report": {
+   "report_version": "1.1.0",
+   "window_id": "w-20261128T1836Z-2m",
+   "contract_id": "track_b_difficulty_v1",
+   "start": "2026-11-28T18:36:00.000Z",
+   "end": "2026-11-28T18:38:00.000Z",
+   "evaluated_at": "2026-11-28T18:43:03.579Z",
+   "status": "alert",
+   "n_predictions": 289,
+   "n_labelled": 289,
+   "n_label_pending": 0,
+   "n_label_expired": 0,
+   "n_label_excluded": 0,
+   "health": {
+    "p50": 4.919,
+    "p95": 7.115,
+    "error_rate": 0.0,
+    "timeout_rate": 0.0,
+    "fallback_rate": 0.0,
+    "by_source": {
+     "simulated": 289
+    },
+    "by_model_version": {
+     "2": 289
+    }
+   },
+   "validity": {
+    "contract_mismatch": 0,
+    "schema_failures": 0,
+    "out_of_range": 0,
+    "unseen_topics": 0,
+    "schema_failure_rate": 0.0,
+    "out_of_range_rate": 0.0,
+    "unseen_topic_rate": 0.0,
+    "unseen_topic_names": {}
+   },
+   "prediction_distribution": {
+    "n_scored": 289,
+    "mean_score": 0.2444,
+    "positive_rate": 0.1107,
+    "score_bins": [
+     0.0,
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5,
+     0.6,
+     0.7,
+     0.8,
+     0.9,
+     1.0
+    ],
+    "score_counts": [
+     142,
+     28,
+     26,
+     13,
+     20,
+     14,
+     14,
+     5,
+     7,
+     20
+    ]
+   },
+   "drift": {
+    "recent_accuracy": {
+     "psi": 0.107,
+     "ks_stat": 0.1465,
+     "ks_p": 0.00011431563926524086,
+     "status": "WARN"
+    },
+    "mistake_count": {
+     "psi": 0.0334,
+     "ks_stat": 0.0856,
+     "ks_p": 0.06993773835295063,
+     "status": "OK"
+    },
+    "hint_count": {
+     "psi": 0.0023,
+     "ks_stat": 0.0088,
+     "ks_p": 1.0,
+     "status": "OK"
+    },
+    "response_time_seconds": {
+     "psi": 0.0328,
+     "ks_stat": 0.0668,
+     "ks_p": 0.25621743167293315,
+     "status": "OK"
+    },
+    "prior_interaction_count": {
+     "psi": 6.8667,
+     "ks_stat": 0.878,
+     "ks_p": 1.5251797400991345e-186,
+     "status": "ALERT"
+    },
+    "topic": {
+     "psi": 0.4488,
+     "status": "ALERT"
+    },
+    "selected_difficulty": {
+     "psi": 0.005,
+     "status": "OK"
+    },
+    "previous_difficulty": {
+     "psi": 0.0354,
+     "status": "OK"
+    }
+   },
+   "prediction_psi": 0.0239,
+   "performance": {
+    "f1": 0.5846,
+    "roc_auc": 0.9084,
+    "brier": 0.1026
+   },
+   "alerts": [
+    {
+     "severity": "warning",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:recent_accuracy",
+     "value": 0.107,
+     "threshold": 0.1,
+     "message": "FEATURE_DRIFT:psi:recent_accuracy breached threshold (0.107 >= 0.1)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:prior_interaction_count",
+     "value": 6.8667,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:prior_interaction_count breached threshold (6.8667 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "CATEGORICAL_DRIFT:psi:topic",
+     "value": 0.4488,
+     "threshold": 0.2,
+     "message": "CATEGORICAL_DRIFT:psi:topic breached threshold (0.4488 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "performance",
+     "metric": "PERFORMANCE_DEGRADATION:f1_drop",
+     "value": 0.0982,
+     "threshold": 0.05,
+     "message": "PERFORMANCE_DEGRADATION:f1_drop breached threshold (0.0982 >= 0.05)"
+    }
+   ],
+   "reference_dataset_sha256": "52876f92add9058271b7d42bccb7c83e197815a19be7184642ab8e8e24fbafc0",
+   "champion_version": "2",
+   "thresholds": {
+    "min_predictions_for_rates": 10,
+    "config_version": 1
+   }
+  }
+ },
+ {
+  "window_id": "w-20261128T1838Z-2m",
+  "status": "alert",
+  "n_predictions": 289,
+  "n_labelled": 289,
+  "report": {
+   "report_version": "1.1.0",
+   "window_id": "w-20261128T1838Z-2m",
+   "contract_id": "track_b_difficulty_v1",
+   "start": "2026-11-28T18:38:00.000Z",
+   "end": "2026-11-28T18:40:00.000Z",
+   "evaluated_at": "2026-11-28T18:45:03.672Z",
+   "status": "alert",
+   "n_predictions": 289,
+   "n_labelled": 289,
+   "n_label_pending": 0,
+   "n_label_expired": 0,
+   "n_label_excluded": 0,
+   "health": {
+    "p50": 4.94,
+    "p95": 7.026,
+    "error_rate": 0.0,
+    "timeout_rate": 0.0,
+    "fallback_rate": 0.0,
+    "by_source": {
+     "simulated": 289
+    },
+    "by_model_version": {
+     "2": 289
+    }
+   },
+   "validity": {
+    "contract_mismatch": 0,
+    "schema_failures": 0,
+    "out_of_range": 0,
+    "unseen_topics": 0,
+    "schema_failure_rate": 0.0,
+    "out_of_range_rate": 0.0,
+    "unseen_topic_rate": 0.0,
+    "unseen_topic_names": {}
+   },
+   "prediction_distribution": {
+    "n_scored": 289,
+    "mean_score": 0.2644,
+    "positive_rate": 0.1488,
+    "score_bins": [
+     0.0,
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5,
+     0.6,
+     0.7,
+     0.8,
+     0.9,
+     1.0
+    ],
+    "score_counts": [
+     133,
+     29,
+     34,
+     16,
+     6,
+     12,
+     16,
+     10,
+     13,
+     20
+    ]
+   },
+   "drift": {
+    "recent_accuracy": {
+     "psi": 0.1572,
+     "ks_stat": 0.0957,
+     "ks_p": 0.030411261493456996,
+     "status": "WARN"
+    },
+    "mistake_count": {
+     "psi": 0.0069,
+     "ks_stat": 0.0441,
+     "ks_p": 0.7562387103723833,
+     "status": "OK"
+    },
+    "hint_count": {
+     "psi": 0.0077,
+     "ks_stat": 0.0155,
+     "ks_p": 0.9999999890576099,
+     "status": "OK"
+    },
+    "response_time_seconds": {
+     "psi": 0.0194,
+     "ks_stat": 0.0526,
+     "ks_p": 0.5430459503933519,
+     "status": "OK"
+    },
+    "prior_interaction_count": {
+     "psi": 6.8711,
+     "ks_stat": 0.797,
+     "ks_p": 1.998592231218097e-145,
+     "status": "ALERT"
+    },
+    "topic": {
+     "psi": 0.4175,
+     "status": "ALERT"
+    },
+    "selected_difficulty": {
+     "psi": 0.02,
+     "status": "OK"
+    },
+    "previous_difficulty": {
+     "psi": 0.0194,
+     "status": "OK"
+    }
+   },
+   "prediction_psi": 0.0292,
+   "performance": {
+    "f1": 0.5977,
+    "roc_auc": 0.9276,
+    "brier": 0.1002
+   },
+   "alerts": [
+    {
+     "severity": "warning",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:recent_accuracy",
+     "value": 0.1572,
+     "threshold": 0.1,
+     "message": "FEATURE_DRIFT:psi:recent_accuracy breached threshold (0.1572 >= 0.1)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:prior_interaction_count",
+     "value": 6.8711,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:prior_interaction_count breached threshold (6.8711 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "CATEGORICAL_DRIFT:psi:topic",
+     "value": 0.4175,
+     "threshold": 0.2,
+     "message": "CATEGORICAL_DRIFT:psi:topic breached threshold (0.4175 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "performance",
+     "metric": "PERFORMANCE_DEGRADATION:f1_drop",
+     "value": 0.0851,
+     "threshold": 0.05,
+     "message": "PERFORMANCE_DEGRADATION:f1_drop breached threshold (0.0851 >= 0.05)"
+    }
+   ],
+   "reference_dataset_sha256": "52876f92add9058271b7d42bccb7c83e197815a19be7184642ab8e8e24fbafc0",
+   "champion_version": "2",
+   "thresholds": {
+    "min_predictions_for_rates": 10,
+    "config_version": 1
+   }
+  }
+ },
+ {
+  "window_id": "w-20261128T1840Z-2m",
+  "status": "alert",
+  "n_predictions": 289,
+  "n_labelled": 289,
+  "report": {
+   "report_version": "1.1.0",
+   "window_id": "w-20261128T1840Z-2m",
+   "contract_id": "track_b_difficulty_v1",
+   "start": "2026-11-28T18:40:00.000Z",
+   "end": "2026-11-28T18:42:00.000Z",
+   "evaluated_at": "2026-11-28T18:47:03.770Z",
+   "status": "alert",
+   "n_predictions": 289,
+   "n_labelled": 289,
+   "n_label_pending": 0,
+   "n_label_expired": 0,
+   "n_label_excluded": 0,
+   "health": {
+    "p50": 4.965,
+    "p95": 6.958,
+    "error_rate": 0.0,
+    "timeout_rate": 0.0,
+    "fallback_rate": 0.0,
+    "by_source": {
+     "simulated": 289
+    },
+    "by_model_version": {
+     "2": 289
+    }
+   },
+   "validity": {
+    "contract_mismatch": 0,
+    "schema_failures": 0,
+    "out_of_range": 0,
+    "unseen_topics": 0,
+    "schema_failure_rate": 0.0,
+    "out_of_range_rate": 0.0,
+    "unseen_topic_rate": 0.0,
+    "unseen_topic_names": {}
+   },
+   "prediction_distribution": {
+    "n_scored": 289,
+    "mean_score": 0.304,
+    "positive_rate": 0.173,
+    "score_bins": [
+     0.0,
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5,
+     0.6,
+     0.7,
+     0.8,
+     0.9,
+     1.0
+    ],
+    "score_counts": [
+     113,
+     28,
+     33,
+     25,
+     13,
+     11,
+     16,
+     15,
+     9,
+     26
+    ]
+   },
+   "drift": {
+    "recent_accuracy": {
+     "psi": 0.1079,
+     "ks_stat": 0.0888,
+     "ks_p": 0.054272545863160146,
+     "status": "WARN"
+    },
+    "mistake_count": {
+     "psi": 0.0021,
+     "ks_stat": 0.0186,
+     "ks_p": 0.9999961380417468,
+     "status": "OK"
+    },
+    "hint_count": {
+     "psi": 0.015,
+     "ks_stat": 0.0511,
+     "ks_p": 0.580361471884197,
+     "status": "OK"
+    },
+    "response_time_seconds": {
+     "psi": 0.0112,
+     "ks_stat": 0.0517,
+     "ks_p": 0.5662769884368589,
+     "status": "OK"
+    },
+    "prior_interaction_count": {
+     "psi": 7.0634,
+     "ks_stat": 0.712,
+     "ks_p": 1.827134712837172e-111,
+     "status": "ALERT"
+    },
+    "topic": {
+     "psi": 0.6024,
+     "status": "ALERT"
+    },
+    "selected_difficulty": {
+     "psi": 0.0197,
+     "status": "OK"
+    },
+    "previous_difficulty": {
+     "psi": 0.007,
+     "status": "OK"
+    }
+   },
+   "prediction_psi": 0.0268,
+   "performance": {
+    "f1": 0.6222,
+    "roc_auc": 0.8786,
+    "brier": 0.135
+   },
+   "alerts": [
+    {
+     "severity": "warning",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:recent_accuracy",
+     "value": 0.1079,
+     "threshold": 0.1,
+     "message": "FEATURE_DRIFT:psi:recent_accuracy breached threshold (0.1079 >= 0.1)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:prior_interaction_count",
+     "value": 7.0634,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:prior_interaction_count breached threshold (7.0634 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "CATEGORICAL_DRIFT:psi:topic",
+     "value": 0.6024,
+     "threshold": 0.2,
+     "message": "CATEGORICAL_DRIFT:psi:topic breached threshold (0.6024 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "performance",
+     "metric": "PERFORMANCE_DEGRADATION:f1_drop",
+     "value": 0.0606,
+     "threshold": 0.05,
+     "message": "PERFORMANCE_DEGRADATION:f1_drop breached threshold (0.0606 >= 0.05)"
+    }
+   ],
+   "reference_dataset_sha256": "52876f92add9058271b7d42bccb7c83e197815a19be7184642ab8e8e24fbafc0",
+   "champion_version": "2",
+   "thresholds": {
+    "min_predictions_for_rates": 10,
+    "config_version": 1
+   }
+  }
+ },
+ {
+  "window_id": "w-20261128T1842Z-2m",
+  "status": "alert",
+  "n_predictions": 289,
+  "n_labelled": 289,
+  "report": {
+   "report_version": "1.1.0",
+   "window_id": "w-20261128T1842Z-2m",
+   "contract_id": "track_b_difficulty_v1",
+   "start": "2026-11-28T18:42:00.000Z",
+   "end": "2026-11-28T18:44:00.000Z",
+   "evaluated_at": "2026-11-28T18:49:03.865Z",
+   "status": "alert",
+   "n_predictions": 289,
+   "n_labelled": 289,
+   "n_label_pending": 0,
+   "n_label_expired": 0,
+   "n_label_excluded": 0,
+   "health": {
+    "p50": 4.953,
+    "p95": 7.043,
+    "error_rate": 0.0,
+    "timeout_rate": 0.0,
+    "fallback_rate": 0.0,
+    "by_source": {
+     "simulated": 289
+    },
+    "by_model_version": {
+     "2": 289
+    }
+   },
+   "validity": {
+    "contract_mismatch": 0,
+    "schema_failures": 0,
+    "out_of_range": 0,
+    "unseen_topics": 0,
+    "schema_failure_rate": 0.0,
+    "out_of_range_rate": 0.0,
+    "unseen_topic_rate": 0.0,
+    "unseen_topic_names": {}
+   },
+   "prediction_distribution": {
+    "n_scored": 289,
+    "mean_score": 0.3039,
+    "positive_rate": 0.1938,
+    "score_bins": [
+     0.0,
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5,
+     0.6,
+     0.7,
+     0.8,
+     0.9,
+     1.0
+    ],
+    "score_counts": [
+     124,
+     22,
+     39,
+     18,
+     11,
+     10,
+     9,
+     11,
+     8,
+     37
+    ]
+   },
+   "drift": {
+    "recent_accuracy": {
+     "psi": 0.0319,
+     "ks_stat": 0.05,
+     "ks_p": 0.6071998841973338,
+     "status": "OK"
+    },
+    "mistake_count": {
+     "psi": 0.0119,
+     "ks_stat": 0.0459,
+     "ks_p": 0.710837172929529,
+     "status": "OK"
+    },
+    "hint_count": {
+     "psi": 0.0332,
+     "ks_stat": 0.0596,
+     "ks_p": 0.3846074007846728,
+     "status": "OK"
+    },
+    "response_time_seconds": {
+     "psi": 0.0545,
+     "ks_stat": 0.0704,
+     "ks_p": 0.20427058286041033,
+     "status": "OK"
+    },
+    "prior_interaction_count": {
+     "psi": 8.0383,
+     "ks_stat": 0.623,
+     "ks_p": 9.576031832242742e-83,
+     "status": "ALERT"
+    },
+    "topic": {
+     "psi": 0.2707,
+     "status": "ALERT"
+    },
+    "selected_difficulty": {
+     "psi": 0.0241,
+     "status": "OK"
+    },
+    "previous_difficulty": {
+     "psi": 0.0262,
+     "status": "OK"
+    }
+   },
+   "prediction_psi": 0.0188,
+   "performance": {
+    "f1": 0.7115,
+    "roc_auc": 0.9336,
+    "brier": 0.1104
+   },
+   "alerts": [
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:prior_interaction_count",
+     "value": 8.0383,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:prior_interaction_count breached threshold (8.0383 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "CATEGORICAL_DRIFT:psi:topic",
+     "value": 0.2707,
+     "threshold": 0.2,
+     "message": "CATEGORICAL_DRIFT:psi:topic breached threshold (0.2707 >= 0.2)"
+    }
+   ],
+   "reference_dataset_sha256": "52876f92add9058271b7d42bccb7c83e197815a19be7184642ab8e8e24fbafc0",
+   "champion_version": "2",
+   "thresholds": {
+    "min_predictions_for_rates": 10,
+    "config_version": 1
+   }
+  }
+ },
+ {
+  "window_id": "w-20261128T1844Z-2m",
+  "status": "alert",
+  "n_predictions": 276,
+  "n_labelled": 176,
+  "report": {
+   "report_version": "1.1.0",
+   "window_id": "w-20261128T1844Z-2m",
+   "contract_id": "track_b_difficulty_v1",
+   "start": "2026-11-28T18:44:00.000Z",
+   "end": "2026-11-28T18:46:00.000Z",
+   "evaluated_at": "2026-11-28T18:51:03.959Z",
+   "status": "alert",
+   "n_predictions": 276,
+   "n_labelled": 176,
+   "n_label_pending": 100,
+   "n_label_expired": 0,
+   "n_label_excluded": 0,
+   "health": {
+    "p50": 4.925,
+    "p95": 6.951,
+    "error_rate": 0.0,
+    "timeout_rate": 0.0,
+    "fallback_rate": 0.0,
+    "by_source": {
+     "simulated": 276
+    },
+    "by_model_version": {
+     "2": 276
+    }
+   },
+   "validity": {
+    "contract_mismatch": 0,
+    "schema_failures": 0,
+    "out_of_range": 0,
+    "unseen_topics": 0,
+    "schema_failure_rate": 0.0,
+    "out_of_range_rate": 0.0,
+    "unseen_topic_rate": 0.0,
+    "unseen_topic_names": {}
+   },
+   "prediction_distribution": {
+    "n_scored": 276,
+    "mean_score": 0.3285,
+    "positive_rate": 0.2138,
+    "score_bins": [
+     0.0,
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5,
+     0.6,
+     0.7,
+     0.8,
+     0.9,
+     1.0
+    ],
+    "score_counts": [
+     125,
+     19,
+     16,
+     11,
+     11,
+     16,
+     19,
+     12,
+     15,
+     32
+    ]
+   },
+   "drift": {
+    "recent_accuracy": {
+     "psi": 0.2861,
+     "ks_stat": 0.2052,
+     "ks_p": 1.8313785940732968e-08,
+     "status": "ALERT"
+    },
+    "mistake_count": {
+     "psi": 0.0055,
+     "ks_stat": 0.022,
+     "ks_p": 0.9998702952285433,
+     "status": "OK"
+    },
+    "hint_count": {
+     "psi": 1.0113,
+     "ks_stat": 0.4672,
+     "ks_p": 2.1950671437603054e-43,
+     "status": "ALERT"
+    },
+    "response_time_seconds": {
+     "psi": 0.3771,
+     "ks_stat": 0.272,
+     "ks_p": 1.3320518683459594e-14,
+     "status": "ALERT"
+    },
+    "prior_interaction_count": {
+     "psi": 6.1378,
+     "ks_stat": 0.597,
+     "ks_p": 8.069486520816071e-73,
+     "status": "ALERT"
+    },
+    "topic": {
+     "psi": 0.4209,
+     "status": "ALERT"
+    },
+    "selected_difficulty": {
+     "psi": 0.0042,
+     "status": "OK"
+    },
+    "previous_difficulty": {
+     "psi": 0.0054,
+     "status": "OK"
+    }
+   },
+   "prediction_psi": 0.0816,
+   "performance": {
+    "f1": 0.7733,
+    "roc_auc": 0.9376,
+    "brier": 0.1134
+   },
+   "alerts": [
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:recent_accuracy",
+     "value": 0.2861,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:recent_accuracy breached threshold (0.2861 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:hint_count",
+     "value": 1.0113,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:hint_count breached threshold (1.0113 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:response_time_seconds",
+     "value": 0.3771,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:response_time_seconds breached threshold (0.3771 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:prior_interaction_count",
+     "value": 6.1378,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:prior_interaction_count breached threshold (6.1378 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "CATEGORICAL_DRIFT:psi:topic",
+     "value": 0.4209,
+     "threshold": 0.2,
+     "message": "CATEGORICAL_DRIFT:psi:topic breached threshold (0.4209 >= 0.2)"
+    }
+   ],
+   "reference_dataset_sha256": "52876f92add9058271b7d42bccb7c83e197815a19be7184642ab8e8e24fbafc0",
+   "champion_version": "2",
+   "thresholds": {
+    "min_predictions_for_rates": 10,
+    "config_version": 1
+   }
+  }
+ },
+ {
+  "window_id": "w-20261128T1846Z-2m",
+  "status": "alert",
+  "n_predictions": 289,
+  "n_labelled": 289,
+  "report": {
+   "report_version": "1.1.0",
+   "window_id": "w-20261128T1846Z-2m",
+   "contract_id": "track_b_difficulty_v1",
+   "start": "2026-11-28T18:46:00.000Z",
+   "end": "2026-11-28T18:48:00.000Z",
+   "evaluated_at": "2026-11-28T18:53:20.806Z",
+   "status": "alert",
+   "n_predictions": 289,
+   "n_labelled": 289,
+   "n_label_pending": 0,
+   "n_label_expired": 0,
+   "n_label_excluded": 0,
+   "health": {
+    "p50": 4.985,
+    "p95": 6.923,
+    "error_rate": 0.0,
+    "timeout_rate": 0.0,
+    "fallback_rate": 0.0,
+    "by_source": {
+     "simulated": 289
+    },
+    "by_model_version": {
+     "2": 289
+    }
+   },
+   "validity": {
+    "contract_mismatch": 0,
+    "schema_failures": 0,
+    "out_of_range": 0,
+    "unseen_topics": 0,
+    "schema_failure_rate": 0.0,
+    "out_of_range_rate": 0.0,
+    "unseen_topic_rate": 0.0,
+    "unseen_topic_names": {}
+   },
+   "prediction_distribution": {
+    "n_scored": 289,
+    "mean_score": 0.2853,
+    "positive_rate": 0.1419,
+    "score_bins": [
+     0.0,
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5,
+     0.6,
+     0.7,
+     0.8,
+     0.9,
+     1.0
+    ],
+    "score_counts": [
+     131,
+     26,
+     19,
+     13,
+     21,
+     21,
+     17,
+     10,
+     9,
+     22
+    ]
+   },
+   "drift": {
+    "recent_accuracy": {
+     "psi": 0.0102,
+     "ks_stat": 0.1031,
+     "ks_p": 0.015599834246401816,
+     "status": "OK"
+    },
+    "mistake_count": {
+     "psi": 0.003,
+     "ks_stat": 0.0398,
+     "ks_p": 0.8534820597475614,
+     "status": "OK"
+    },
+    "hint_count": {
+     "psi": 8.252,
+     "ks_stat": 0.815,
+     "ks_p": 1.1311932300147908e-153,
+     "status": "ALERT"
+    },
+    "response_time_seconds": {
+     "psi": 1.4031,
+     "ks_stat": 0.5101,
+     "ks_p": 5.617219408360383e-54,
+     "status": "ALERT"
+    },
+    "prior_interaction_count": {
+     "psi": 6.4478,
+     "ks_stat": 0.797,
+     "ks_p": 1.998592231218097e-145,
+     "status": "ALERT"
+    },
+    "topic": {
+     "psi": 1.1009,
+     "status": "ALERT"
+    },
+    "selected_difficulty": {
+     "psi": 0.0084,
+     "status": "OK"
+    },
+    "previous_difficulty": {
+     "psi": 0.0045,
+     "status": "OK"
+    }
+   },
+   "prediction_psi": 0.0465,
+   "performance": {
+    "f1": 0.6076,
+    "roc_auc": 0.917,
+    "brier": 0.1178
+   },
+   "alerts": [
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:hint_count",
+     "value": 8.252,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:hint_count breached threshold (8.252 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:response_time_seconds",
+     "value": 1.4031,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:response_time_seconds breached threshold (1.4031 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:prior_interaction_count",
+     "value": 6.4478,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:prior_interaction_count breached threshold (6.4478 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "CATEGORICAL_DRIFT:psi:topic",
+     "value": 1.1009,
+     "threshold": 0.2,
+     "message": "CATEGORICAL_DRIFT:psi:topic breached threshold (1.1009 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "performance",
+     "metric": "PERFORMANCE_DEGRADATION:f1_drop",
+     "value": 0.0752,
+     "threshold": 0.05,
+     "message": "PERFORMANCE_DEGRADATION:f1_drop breached threshold (0.0752 >= 0.05)"
+    }
+   ],
+   "reference_dataset_sha256": "52876f92add9058271b7d42bccb7c83e197815a19be7184642ab8e8e24fbafc0",
+   "champion_version": "2",
+   "thresholds": {
+    "min_predictions_for_rates": 10,
+    "config_version": 1
+   }
+  }
+ },
+ {
+  "window_id": "w-20261128T1848Z-2m",
+  "status": "alert",
+  "n_predictions": 289,
+  "n_labelled": 289,
+  "report": {
+   "report_version": "1.1.0",
+   "window_id": "w-20261128T1848Z-2m",
+   "contract_id": "track_b_difficulty_v1",
+   "start": "2026-11-28T18:48:00.000Z",
+   "end": "2026-11-28T18:50:00.000Z",
+   "evaluated_at": "2026-11-28T18:55:20.879Z",
+   "status": "alert",
+   "n_predictions": 289,
+   "n_labelled": 289,
+   "n_label_pending": 0,
+   "n_label_expired": 0,
+   "n_label_excluded": 0,
+   "health": {
+    "p50": 4.974,
+    "p95": 7.119,
+    "error_rate": 0.0,
+    "timeout_rate": 0.0,
+    "fallback_rate": 0.0,
+    "by_source": {
+     "simulated": 289
+    },
+    "by_model_version": {
+     "2": 289
+    }
+   },
+   "validity": {
+    "contract_mismatch": 0,
+    "schema_failures": 0,
+    "out_of_range": 0,
+    "unseen_topics": 0,
+    "schema_failure_rate": 0.0,
+    "out_of_range_rate": 0.0,
+    "unseen_topic_rate": 0.0,
+    "unseen_topic_names": {}
+   },
+   "prediction_distribution": {
+    "n_scored": 289,
+    "mean_score": 0.3121,
+    "positive_rate": 0.1592,
+    "score_bins": [
+     0.0,
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5,
+     0.6,
+     0.7,
+     0.8,
+     0.9,
+     1.0
+    ],
+    "score_counts": [
+     113,
+     31,
+     17,
+     27,
+     18,
+     20,
+     17,
+     9,
+     9,
+     28
+    ]
+   },
+   "drift": {
+    "recent_accuracy": {
+     "psi": 0.0632,
+     "ks_stat": 0.0638,
+     "ks_p": 0.3050268784170137,
+     "status": "OK"
+    },
+    "mistake_count": {
+     "psi": 0.0002,
+     "ks_stat": 0.0082,
+     "ks_p": 1.0,
+     "status": "OK"
+    },
+    "hint_count": {
+     "psi": 8.252,
+     "ks_stat": 0.815,
+     "ks_p": 1.1311932300147908e-153,
+     "status": "ALERT"
+    },
+    "response_time_seconds": {
+     "psi": 1.4622,
+     "ks_stat": 0.4997,
+     "ks_p": 1.057381203602022e-51,
+     "status": "ALERT"
+    },
+    "prior_interaction_count": {
+     "psi": 6.8906,
+     "ks_stat": 0.684,
+     "ks_p": 9.013614899990244e-102,
+     "status": "ALERT"
+    },
+    "topic": {
+     "psi": 0.7078,
+     "status": "ALERT"
+    },
+    "selected_difficulty": {
+     "psi": 0.0342,
+     "status": "OK"
+    },
+    "previous_difficulty": {
+     "psi": 0.0327,
+     "status": "OK"
+    }
+   },
+   "prediction_psi": 0.0239,
+   "performance": {
+    "f1": 0.5747,
+    "roc_auc": 0.8802,
+    "brier": 0.1408
+   },
+   "alerts": [
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:hint_count",
+     "value": 8.252,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:hint_count breached threshold (8.252 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:response_time_seconds",
+     "value": 1.4622,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:response_time_seconds breached threshold (1.4622 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:prior_interaction_count",
+     "value": 6.8906,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:prior_interaction_count breached threshold (6.8906 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "CATEGORICAL_DRIFT:psi:topic",
+     "value": 0.7078,
+     "threshold": 0.2,
+     "message": "CATEGORICAL_DRIFT:psi:topic breached threshold (0.7078 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "performance",
+     "metric": "PERFORMANCE_DEGRADATION:f1_drop",
+     "value": 0.1081,
+     "threshold": 0.05,
+     "message": "PERFORMANCE_DEGRADATION:f1_drop breached threshold (0.1081 >= 0.05)"
+    }
+   ],
+   "reference_dataset_sha256": "52876f92add9058271b7d42bccb7c83e197815a19be7184642ab8e8e24fbafc0",
+   "champion_version": "2",
+   "thresholds": {
+    "min_predictions_for_rates": 10,
+    "config_version": 1
+   }
+  }
+ },
+ {
+  "window_id": "w-20261128T1850Z-2m",
+  "status": "alert",
+  "n_predictions": 180,
+  "n_labelled": 120,
+  "report": {
+   "report_version": "1.1.0",
+   "window_id": "w-20261128T1850Z-2m",
+   "contract_id": "track_b_difficulty_v1",
+   "start": "2026-11-28T18:50:00.000Z",
+   "end": "2026-11-28T18:52:00.000Z",
+   "evaluated_at": "2026-11-28T18:57:20.952Z",
+   "status": "alert",
+   "n_predictions": 180,
+   "n_labelled": 120,
+   "n_label_pending": 60,
+   "n_label_expired": 0,
+   "n_label_excluded": 0,
+   "health": {
+    "p50": 5.054,
+    "p95": 7.961,
+    "error_rate": 0.0,
+    "timeout_rate": 0.0,
+    "fallback_rate": 0.0,
+    "by_source": {
+     "simulated": 180
+    },
+    "by_model_version": {
+     "2": 180
+    }
+   },
+   "validity": {
+    "contract_mismatch": 0,
+    "schema_failures": 0,
+    "out_of_range": 0,
+    "unseen_topics": 0,
+    "schema_failure_rate": 0.0,
+    "out_of_range_rate": 0.0,
+    "unseen_topic_rate": 0.0,
+    "unseen_topic_names": {}
+   },
+   "prediction_distribution": {
+    "n_scored": 180,
+    "mean_score": 0.3158,
+    "positive_rate": 0.1722,
+    "score_bins": [
+     0.0,
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5,
+     0.6,
+     0.7,
+     0.8,
+     0.9,
+     1.0
+    ],
+    "score_counts": [
+     73,
+     16,
+     8,
+     19,
+     14,
+     8,
+     11,
+     6,
+     5,
+     20
+    ]
+   },
+   "drift": {
+    "recent_accuracy": {
+     "psi": 0.0547,
+     "ks_stat": 0.1001,
+     "ks_p": 0.0872736897434634,
+     "status": "OK"
+    },
+    "mistake_count": {
+     "psi": 0.013,
+     "ks_stat": 0.0474,
+     "ks_p": 0.8642727891647737,
+     "status": "OK"
+    },
+    "hint_count": {
+     "psi": 8.252,
+     "ks_stat": 0.815,
+     "ks_p": 3.7852756343246425e-106,
+     "status": "ALERT"
+    },
+    "response_time_seconds": {
+     "psi": 1.3882,
+     "ks_stat": 0.4409,
+     "ks_p": 2.372824821352151e-27,
+     "status": "ALERT"
+    },
+    "prior_interaction_count": {
+     "psi": 6.8546,
+     "ks_stat": 0.597,
+     "ks_p": 1.0125940690081057e-51,
+     "status": "ALERT"
+    },
+    "topic": {
+     "psi": 0.9041,
+     "status": "insufficient_data"
+    },
+    "selected_difficulty": {
+     "psi": 0.0068,
+     "status": "OK"
+    },
+    "previous_difficulty": {
+     "psi": 0.0301,
+     "status": "OK"
+    }
+   },
+   "prediction_psi": 0.0201,
+   "performance": {
+    "f1": 0.6667,
+    "roc_auc": 0.9023,
+    "brier": 0.1196
+   },
+   "alerts": [
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:hint_count",
+     "value": 8.252,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:hint_count breached threshold (8.252 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:response_time_seconds",
+     "value": 1.3882,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:response_time_seconds breached threshold (1.3882 >= 0.2)"
+    },
+    {
+     "severity": "critical",
+     "category": "drift",
+     "metric": "FEATURE_DRIFT:psi:prior_interaction_count",
+     "value": 6.8546,
+     "threshold": 0.2,
+     "message": "FEATURE_DRIFT:psi:prior_interaction_count breached threshold (6.8546 >= 0.2)"
+    }
+   ],
+   "reference_dataset_sha256": "52876f92add9058271b7d42bccb7c83e197815a19be7184642ab8e8e24fbafc0",
+   "champion_version": "2",
+   "thresholds": {
+    "min_predictions_for_rates": 10,
+    "config_version": 1
+   }
+  }
+ },
+ {
+  "window_id": "w-20261128T1852Z-2m",
+  "status": "insufficient_data",
+  "n_predictions": 0,
+  "n_labelled": 0,
+  "report": {
+   "report_version": "1.1.0",
+   "window_id": "w-20261128T1852Z-2m",
+   "contract_id": "track_b_difficulty_v1",
+   "start": "2026-11-28T18:52:00.000Z",
+   "end": "2026-11-28T18:54:00.000Z",
+   "evaluated_at": "2026-11-28T18:59:21.020Z",
+   "status": "insufficient_data",
+   "n_predictions": 0,
+   "n_labelled": 0,
+   "n_label_pending": 0,
+   "n_label_expired": 0,
+   "n_label_excluded": 0,
+   "health": {
+    "p50": null,
+    "p95": null,
+    "error_rate": null,
+    "timeout_rate": null,
+    "fallback_rate": null,
+    "by_source": {},
+    "by_model_version": {},
+    "status": "insufficient_data"
+   },
+   "validity": {
+    "contract_mismatch": 0,
+    "schema_failures": 0,
+    "out_of_range": 0,
+    "unseen_topics": 0,
+    "schema_failure_rate": null,
+    "out_of_range_rate": null,
+    "unseen_topic_rate": null,
+    "unseen_topic_names": {},
+    "status": "insufficient_data"
+   },
+   "prediction_distribution": {
+    "n_scored": 0,
+    "mean_score": null,
+    "positive_rate": null,
+    "score_bins": [
+     0.0,
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5,
+     0.6,
+     0.7,
+     0.8,
+     0.9,
+     1.0
+    ],
+    "score_counts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "drift": "insufficient_data",
+   "prediction_psi": null,
+   "performance": "insufficient_data",
+   "alerts": [],
+   "reference_dataset_sha256": null,
+   "champion_version": null,
+   "thresholds": {
+    "min_predictions_for_rates": 10,
+    "config_version": 1
+   }
+  }
+ }
+]

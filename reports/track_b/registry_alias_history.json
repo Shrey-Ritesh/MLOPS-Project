@@ -1,0 +1,43 @@
+{
+  "registered_model": "learner-difficulty",
+  "updated_at_utc": "2026-11-28T19:16:01+00:00",
+  "alias_history": [
+    {
+      "at": "2026-11-28T19:07:26+00:00",
+      "action": "reject",
+      "model_name": "learner-difficulty",
+      "alias": "rejected_candidate",
+      "from_version": null,
+      "to_version": "3",
+      "gate": "promotion_gate_v2",
+      "gate_decision": "REJECT_CHALLENGER_RETAIN_CHAMPION",
+      "failed_criteria": [
+        "improvement_over_champion",
+        "reproducibility",
+        "gate_integrity"
+      ],
+      "approved_by": null,
+      "approval_id": null
+    },
+    {
+      "at": "2026-11-28T19:10:34+00:00",
+      "action": "rollback",
+      "model_name": "learner-difficulty",
+      "alias": "production",
+      "from_version": "2",
+      "to_version": "1",
+      "operator": "person1",
+      "reason": "Rollback drill (Day 5): verify the live app follows the production alias without a rebuild"
+    },
+    {
+      "at": "2026-11-28T19:16:01+00:00",
+      "action": "rollback",
+      "model_name": "learner-difficulty",
+      "alias": "production",
+      "from_version": "1",
+      "to_version": "2",
+      "operator": "person1",
+      "reason": "Rollback drill (Day 5): restore champion v2 after verifying the switch to v1"
+    }
+  ]
+}

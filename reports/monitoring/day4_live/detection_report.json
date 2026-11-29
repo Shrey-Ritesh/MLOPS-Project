@@ -1,0 +1,135 @@
+{
+  "shift_at": "2026-11-28T18:44:56.000Z",
+  "windows": {
+    "total": 10,
+    "control": 5,
+    "shifted": 4,
+    "straddling_excluded": [
+      "w-20261128T1844Z-2m"
+    ],
+    "insufficient_data": {
+      "control": 0,
+      "shifted": 1
+    }
+  },
+  "control_phase": {
+    "windows_alerting_by_category": {
+      "drift": 5,
+      "performance": 3
+    },
+    "alerting_windows_by_category": {
+      "drift": [
+        "w-20261128T1834Z-2m",
+        "w-20261128T1836Z-2m",
+        "w-20261128T1838Z-2m",
+        "w-20261128T1840Z-2m",
+        "w-20261128T1842Z-2m"
+      ],
+      "performance": [
+        "w-20261128T1836Z-2m",
+        "w-20261128T1838Z-2m",
+        "w-20261128T1840Z-2m"
+      ]
+    },
+    "false_alarm_windows_drift_or_performance": [
+      "w-20261128T1834Z-2m",
+      "w-20261128T1836Z-2m",
+      "w-20261128T1838Z-2m",
+      "w-20261128T1840Z-2m",
+      "w-20261128T1842Z-2m"
+    ],
+    "false_alarm_rate_drift_or_performance": 1.0,
+    "note": "health/validity alerts before the shift are listed but are not counted as drift false alarms"
+  },
+  "detection_by_metric": {
+    "FEATURE_DRIFT:psi:hint_count": {
+      "category": "drift",
+      "first_window": "w-20261128T1846Z-2m",
+      "first_window_end": "2026-11-28T18:48:00.000Z",
+      "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+      "delay_minutes": 8.4,
+      "windows_alerting": 3,
+      "share_of_shifted_windows": 0.75,
+      "control_windows_alerting": 0
+    },
+    "FEATURE_DRIFT:psi:response_time_seconds": {
+      "category": "drift",
+      "first_window": "w-20261128T1846Z-2m",
+      "first_window_end": "2026-11-28T18:48:00.000Z",
+      "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+      "delay_minutes": 8.4,
+      "windows_alerting": 3,
+      "share_of_shifted_windows": 0.75,
+      "control_windows_alerting": 0
+    },
+    "FEATURE_DRIFT:psi:prior_interaction_count": {
+      "category": "drift",
+      "first_window": "w-20261128T1846Z-2m",
+      "first_window_end": "2026-11-28T18:48:00.000Z",
+      "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+      "delay_minutes": 8.4,
+      "windows_alerting": 3,
+      "share_of_shifted_windows": 0.75,
+      "control_windows_alerting": 5
+    },
+    "CATEGORICAL_DRIFT:psi:topic": {
+      "category": "drift",
+      "first_window": "w-20261128T1846Z-2m",
+      "first_window_end": "2026-11-28T18:48:00.000Z",
+      "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+      "delay_minutes": 8.4,
+      "windows_alerting": 2,
+      "share_of_shifted_windows": 0.5,
+      "control_windows_alerting": 5
+    },
+    "PERFORMANCE_DEGRADATION:f1_drop": {
+      "category": "performance",
+      "first_window": "w-20261128T1846Z-2m",
+      "first_window_end": "2026-11-28T18:48:00.000Z",
+      "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+      "delay_minutes": 8.4,
+      "windows_alerting": 2,
+      "share_of_shifted_windows": 0.5,
+      "control_windows_alerting": 3
+    }
+  },
+  "data_drift_detection": {
+    "metric": "FEATURE_DRIFT:psi:hint_count",
+    "category": "drift",
+    "first_window": "w-20261128T1846Z-2m",
+    "first_window_end": "2026-11-28T18:48:00.000Z",
+    "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+    "delay_minutes": 8.4,
+    "windows_alerting": 3,
+    "share_of_shifted_windows": 0.75,
+    "control_windows_alerting": 0
+  },
+  "performance_detection": {
+    "metric": "PERFORMANCE_DEGRADATION:f1_drop",
+    "category": "performance",
+    "first_window": "w-20261128T1846Z-2m",
+    "first_window_end": "2026-11-28T18:48:00.000Z",
+    "first_evaluated_at": "2026-11-28T18:53:20.806Z",
+    "delay_minutes": 8.4,
+    "windows_alerting": 2,
+    "share_of_shifted_windows": 0.5,
+    "control_windows_alerting": 3
+  },
+  "performance_trend": {
+    "before_shift": {
+      "windows_with_performance": 5,
+      "mean_f1": 0.6625,
+      "mean_roc_auc": 0.9207,
+      "mean_brier": 0.1086
+    },
+    "after_shift": {
+      "windows_with_performance": 3,
+      "mean_f1": 0.6163,
+      "mean_roc_auc": 0.8998,
+      "mean_brier": 0.1261
+    }
+  },
+  "contract_ids": [
+    "track_b_difficulty_v1"
+  ]
+}

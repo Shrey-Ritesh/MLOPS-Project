@@ -1,0 +1,5 @@
+CONTROL_START 2026-11-28T18:34:28Z
+2026-11-28 18:34:30,495 [INFO] Starting traffic simulation: mode=baseline, total_rows=1500, use_inference_service=True
+SHIFT_START 2026-11-28T18:44:56Z
+2026-11-28 18:44:58,972 [INFO] Starting traffic simulation: mode=shifted, total_rows=900, use_inference_service=True
+TRAFFIC_END 2026-11-28T18:51:16Z

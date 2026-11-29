@@ -69,6 +69,11 @@ UNACKNOWLEDGED_ALERTS = Gauge(
     "Number of unacknowledged monitoring alerts by severity",
     ["severity"],
 )
+HISTORICAL_ALERTS_TOTAL = Gauge(
+    "dashboard_historical_alerts_total",
+    "Historical monitoring alerts recorded during the Day 4 experiment",
+    ["severity"],
+)
 MONITORING_WINDOW_AVAILABLE = Gauge(
     "dashboard_monitoring_window_available",
     "Whether a monitoring window is available (1=yes, 0=no)",
@@ -144,7 +149,52 @@ RETRAINING_RUNS_TODAY = Gauge(
 
 LAST_RETRAINING_TRIGGER_STATUS = Gauge(
     "dashboard_last_retraining_trigger_status",
-    "Status of the latest retraining trigger (dry_run=1, executed=2, blocked=3, other=0)",
+    "Legacy numeric status of the latest retraining trigger",
+)
+
+# Lifecycle metrics use one-hot status labels. Exactly one label value is 1
+# for each metric after every refresh; all other known label values are 0.
+LAST_TRIGGER_OUTCOME = Gauge(
+    "dashboard_last_trigger_outcome",
+    "Outcome of the latest retraining trigger",
+    ["status"],
+)
+LAST_TRAINING_STATUS = Gauge(
+    "dashboard_last_training_status",
+    "Training execution status of the latest retraining trigger",
+    ["status"],
+)
+LAST_TRAINING_RUNNER = Gauge(
+    "dashboard_last_training_runner",
+    "Training runner used by the latest retraining trigger",
+    ["runner"],
+)
+LAST_TRAINING_EXIT_CODE = Gauge(
+    "dashboard_last_training_exit_code",
+    "Training process exit code; NaN when not recorded",
+)
+LAST_REGISTRATION_STATUS = Gauge(
+    "dashboard_last_registration_status",
+    "Challenger model registration status",
+    ["status"],
+)
+LAST_GATE_STATUS = Gauge(
+    "dashboard_last_gate_status",
+    "Challenger gate evaluation status",
+    ["status"],
+)
+LAST_PROMOTION_STATUS = Gauge(
+    "dashboard_last_promotion_status",
+    "Production promotion status",
+    ["status"],
+)
+PRODUCTION_ALIAS_CHANGED = Gauge(
+    "dashboard_production_alias_changed",
+    "Whether the production model alias changed (1=yes, 0=no, NaN=not recorded)",
+)
+LAST_MLFLOW_MODEL_VERSION = Gauge(
+    "dashboard_last_mlflow_model_version",
+    "MLflow model version registered by the latest trigger; NaN when unavailable",
 )
 
 
@@ -163,7 +213,7 @@ def _set_or_nan(metric: Gauge, value) -> None:
 
 
 def refresh_metrics() -> None:
-    """Refresh all adapter gauges from one consistent SQLite snapshot."""
+    """Refresh all adapter gauges from one consistent dashboard snapshot."""
     snapshot = get_dashboard_snapshot()
 
     MODEL_PREDICTIONS_TOTAL.set(snapshot["total_predictions"])
@@ -256,39 +306,113 @@ def refresh_metrics() -> None:
     _set_or_nan(LATEST_MODEL_BRIER, performance.get("brier"))
 
     # Retraining trigger metrics
-        # Retraining trigger metrics
     trigger_events = snapshot.get("trigger_events", [])
     trigger_state = snapshot.get("trigger_state", {})
     cooldown = snapshot.get("cooldown", {})
 
-    RETRAINING_TRIGGER_TOTAL.set(
-        trigger_state.get("total_runs", 0)
-    )
-
+    RETRAINING_TRIGGER_TOTAL.set(trigger_state.get("total_runs", 0))
     RETRAINING_COOLDOWN_ACTIVE.set(
         1 if cooldown.get("cooldown_active", False) else 0
     )
-
     RETRAINING_COOLDOWN_REMAINING.set(
         cooldown.get("cooldown_remaining_seconds", 0)
     )
-
-    RETRAINING_RUNS_TODAY.set(
-        trigger_state.get("runs_today", 0)
-    )
+    RETRAINING_RUNS_TODAY.set(trigger_state.get("runs_today", 0))
 
     latest_trigger = trigger_events[-1] if trigger_events else {}
-    trigger_status = str(latest_trigger.get("status", "")).lower()
 
-    trigger_status_mapping = {
+    def _clean_status(value, default="not_recorded"):
+        if value is None or value == "":
+            return default
+        return str(value).strip().lower().replace(" ", "_")
+
+    def _set_one_hot(metric, label_name, value, known_values):
+        selected = _clean_status(value)
+        values = set(known_values)
+        values.add(selected)
+        metric.clear()
+        for item in values:
+            metric.labels(**{label_name: item}).set(1 if item == selected else 0)
+
+    # The event schema has evolved. Missing lifecycle fields are deliberately
+    # surfaced as not_recorded rather than inferred from the overall outcome.
+    overall_status = _clean_status(latest_trigger.get("status"))
+    if overall_status.startswith("failed:"):
+        overall_status = "failed"
+
+    _set_one_hot(
+        LAST_TRIGGER_OUTCOME,
+        "status",
+        overall_status,
+        ("success", "partial_failure", "failed", "dry_run", "cooldown_blocked", "not_recorded"),
+    )
+
+    training_status = latest_trigger.get("training_status")
+    training_runner = latest_trigger.get("training_runner")
+    registration_status = latest_trigger.get("registration_status")
+    gate_status = latest_trigger.get("gate_status")
+    promotion_status = latest_trigger.get("promotion_status")
+
+    _set_one_hot(
+        LAST_TRAINING_STATUS,
+        "status",
+        training_status,
+        ("completed", "failed", "skipped_dry_run", "not_recorded"),
+    )
+    _set_one_hot(
+        LAST_TRAINING_RUNNER,
+        "runner",
+        training_runner,
+        ("dvc", "python_fallback", "not_recorded"),
+    )
+    _set_one_hot(
+        LAST_REGISTRATION_STATUS,
+        "status",
+        registration_status,
+        ("succeeded", "failed", "unchanged_version", "skipped_dry_run", "not_recorded"),
+    )
+    _set_one_hot(
+        LAST_GATE_STATUS,
+        "status",
+        gate_status,
+        ("pending_evaluation", "passed", "rejected", "failed", "not_recorded"),
+    )
+    _set_one_hot(
+        LAST_PROMOTION_STATUS,
+        "status",
+        promotion_status,
+        ("promoted", "not_promoted", "blocked", "failed", "not_recorded"),
+    )
+
+    exit_code = latest_trigger.get("training_exit_code")
+    _set_or_nan(LAST_TRAINING_EXIT_CODE, exit_code)
+
+    alias_changed = latest_trigger.get("production_alias_changed")
+    if isinstance(alias_changed, bool):
+        PRODUCTION_ALIAS_CHANGED.set(1 if alias_changed else 0)
+    elif alias_changed in (0, 1):
+        PRODUCTION_ALIAS_CHANGED.set(alias_changed)
+    else:
+        PRODUCTION_ALIAS_CHANGED.set(float("nan"))
+
+    model_version = latest_trigger.get("mlflow_model_version")
+    try:
+        LAST_MLFLOW_MODEL_VERSION.set(float(model_version))
+    except (TypeError, ValueError):
+        LAST_MLFLOW_MODEL_VERSION.set(float("nan"))
+
+    # Preserve the legacy numeric metric for any existing consumers.
+    legacy_status_mapping = {
         "dry_run": 1,
         "executed": 2,
         "blocked": 3,
-        "success": 4
+        "success": 4,
+        "failed": 5,
+        "partial_failure": 6,
+        "cooldown_blocked": 3,
     }
-
     LAST_RETRAINING_TRIGGER_STATUS.set(
-        trigger_status_mapping.get(trigger_status, 0)
+        legacy_status_mapping.get(overall_status, 0)
     )
 
     alerts = snapshot["unacknowledged_alerts"]
@@ -297,3 +421,10 @@ def refresh_metrics() -> None:
     UNACKNOWLEDGED_ALERTS.labels(severity="warning").set(warning_count)
     UNACKNOWLEDGED_ALERTS.labels(severity="critical").set(critical_count)
     ACTIVE_ALERTS.set(warning_count + critical_count)
+
+    # Historical experiment alerts are separate from live unacknowledged alerts.
+    historical_alerts = snapshot.get("historical_alerts", {})
+    for severity in ("warning", "critical", "info"):
+        HISTORICAL_ALERTS_TOTAL.labels(severity=severity).set(
+            historical_alerts.get(severity, 0)
+        )
