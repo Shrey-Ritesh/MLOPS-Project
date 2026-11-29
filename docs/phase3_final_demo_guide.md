@@ -97,7 +97,31 @@ EOF
 
 Point out: `schema_version`, `learner_key` (a pseudonym, not the username), all 8 `features` with a `feature_hash`, `model_version`, `registry_alias`, `latency_ms`, and the label fields filled in later.
 
-**1.4 Label joining.** Answer **one more** question in the app, wait about 1 minute, then re-run **1.2**. The previous row's label changes from `pending` to **`joined`**: the next interaction is the ground truth.
+**1.4 Label joining: was the model right?** In the app, answer one question at **Medium**, then a second one at **Easy**. Wait about 1 minute (the label joiner runs every minute), then run:
+
+```bash
+docker compose exec -T monitor python - <<'EOF'
+import sqlite3, json
+db = sqlite3.connect("file:/app/data/state/monitoring.sqlite3?mode=ro", uri=True)
+rows = db.execute("""SELECT occurred_at, features, score, label, label_observed, label_status
+                     FROM predictions WHERE source='live' ORDER BY occurred_at DESC LIMIT 6""").fetchall()
+print(f"{'answered at':20} {'difficulty picked':18} {'model guessed':24} {'what really happened':32} {'status':8}")
+for t, f, score, label, obs, st in rows:
+    d = json.loads(f)["selected_difficulty"]
+    guess = f"{'easier next' if label else 'not easier'} ({score:.2f})"
+    truth = "-" if obs is None else ("next WAS easier" if obs else "next was NOT easier")
+    if obs is not None:
+        truth += "  (correct)" if obs == label else "  (wrong)"
+    print(f"{t[:19]:20} {d:18} {guess:24} {truth:32} {st:8}")
+EOF
+```
+
+What to point out:
+- The newest row is `pending`: the model has guessed, but the truth only exists once the student answers again.
+- The Medium row is now **`joined`**: the student's next question was Easy, so the system recorded *"next WAS easier"* (`label_observed = 1`) and compares it with the model's guess (**correct** or **wrong**).
+- Easy rows always show a score of 0.00: a student can't step below Easy, and the model's boundary guard enforces that.
+
+> *"The ground truth is simply the student's next choice, so labels arrive on their own. Every joined row tells us whether the model was right, and the monitor turns those into live F1 and ROC-AUC per window, with no manual labelling."*
 
 **1.5 Structured app log** (one JSON line per event, no personal data):
 
