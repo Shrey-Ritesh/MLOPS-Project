@@ -15,6 +15,7 @@ from src.monitoring.db import db_path_from_env
 
 DEFAULT_TRIGGER_EVENTS_PATH = Path("reports/monitoring/trigger_events.jsonl")
 DEFAULT_TRIGGER_STATE_PATH = Path("reports/monitoring/trigger_state.json")
+DEFAULT_HISTORICAL_WINDOWS_PATH = Path("reports/monitoring/day4_live/windows.json")
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
@@ -27,6 +28,21 @@ def _read_json(path: Path) -> dict[str, Any] | None:
         return value if isinstance(value, dict) else None
     except (OSError, json.JSONDecodeError):
         return None
+
+
+def _read_json_list(path: Path) -> list[dict[str, Any]]:
+    """Read a JSON array of historical monitoring windows."""
+    if not path.is_file():
+        return []
+
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(value, list):
+            return [item for item in value if isinstance(item, dict)]
+    except (OSError, json.JSONDecodeError):
+        pass
+
+    return []
 
 
 def _read_jsonl(path: Path, limit: int = 50) -> list[dict[str, Any]]:
@@ -270,6 +286,7 @@ def get_dashboard_snapshot(
     db_path: str | Path | None = None,
     trigger_events_path: str | Path | None = None,
     trigger_state_path: str | Path | None = None,
+    historical_windows_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Fetch monitoring, drift, performance and trigger data read-only."""
 
@@ -291,7 +308,16 @@ def get_dashboard_snapshot(
         )
     )
 
+    historical_path = Path(
+        historical_windows_path
+        or os.environ.get(
+            "DASHBOARD_HISTORICAL_WINDOWS_PATH",
+            DEFAULT_HISTORICAL_WINDOWS_PATH,
+        )
+    )
+
     snapshot: dict[str, Any] = {
+        "data_source": "operational_sqlite",
         "total_predictions": 0,
         "total_monitoring_windows": 0,
         "latest_window_status": None,
@@ -307,6 +333,11 @@ def get_dashboard_snapshot(
         "unacknowledged_alerts": {
             "warning": 0,
             "critical": 0,
+        },
+        "historical_alerts": {
+            "warning": 0,
+            "critical": 0,
+            "info": 0,
         },
         "trigger_events": [],
         "trigger_state": {},
@@ -366,7 +397,58 @@ def get_dashboard_snapshot(
             # Keep the adapter available if the DB is unavailable or busy.
             pass
 
-    # Extract fields from the latest monitoring report.
+    # Load the explicitly configured Day 4 historical evidence separately
+    # from the live operational SQLite database.
+    historical_windows = _read_json_list(historical_path)
+
+    if historical_windows:
+        def _window_timestamp(window: dict[str, Any]) -> str:
+            report = window.get("report") or {}
+            return str(
+                report.get("evaluated_at")
+                or window.get("evaluated_at")
+                or report.get("end")
+                or window.get("window_id", "")
+            )
+
+        ordered_windows = sorted(historical_windows, key=_window_timestamp)
+        usable_windows = [
+            window
+            for window in ordered_windows
+            if isinstance(window.get("report"), dict)
+            and int(window.get("n_predictions", 0) or 0) > 0
+        ]
+
+        snapshot["data_source"] = "day4_historical"
+        snapshot["total_monitoring_windows"] = len(historical_windows)
+        snapshot["total_predictions"] = sum(
+            int(window.get("n_predictions", 0) or 0)
+            for window in historical_windows
+        )
+
+        if usable_windows:
+            latest_historical = usable_windows[-1]
+            latest_report = latest_historical["report"]
+            snapshot["latest_window_status"] = (
+                latest_historical.get("status") or latest_report.get("status")
+            )
+            snapshot["latest_report"] = latest_report
+
+        # Historical experiment alerts are not live unacknowledged alerts.
+        for window in historical_windows:
+            report = window.get("report") or {}
+            report_alerts = report.get("alerts", [])
+            if not isinstance(report_alerts, list):
+                continue
+
+            for alert in report_alerts:
+                if not isinstance(alert, dict):
+                    continue
+                severity = str(alert.get("severity", "info")).lower()
+                if severity in snapshot["historical_alerts"]:
+                    snapshot["historical_alerts"][severity] += 1
+
+    # Extract fields from the selected monitoring report.
     report = snapshot.get("latest_report") or {}
 
     drift_data = report.get("drift")
